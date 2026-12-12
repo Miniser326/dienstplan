@@ -558,6 +558,10 @@ function matches(code, q){
   if (/^\d+$/.test(q)) return parseCode(code).num === +q;
   return code.toUpperCase().startsWith(q);
 }
+/* "Frei" als eigener Filter: Suche "0", "00" oder "frei" */
+const FREE_KEY = 'FREI';
+const isFreeQ = q => { q = normQ(q); return q === FREE_KEY || /^0+$/.test(q) || (q.length >= 2 && FREE_KEY.startsWith(q)); };
+const chipLabel = k => k === FREE_KEY ? '0 · Frei' : k === 'N' ? 'N · Nacht' : k;
 function groupKey(c){ const p = parseCode(c); return p.num !== null ? String(p.num) : c; }
 function allCodes(m){ const s = new Set(); m.people.forEach(p => Object.values(p.shifts).forEach(c => s.add(c))); return [...s].sort(sortCodes); }
 
@@ -580,6 +584,11 @@ function similar(a, b){
   if (!ks.size) return false;
   let same = 0; ks.forEach(k => { if (a[k] === b[k]) same++; });
   return same / ks.size >= 0.8;
+}
+/* Wie similar(), aber freie Tage ("0"/"00") zählen nicht – die Vornamen-Zeile lässt sie manchmal am Anfang oder Ende weg */
+function similarWork(a, b){
+  const strip = o => Object.fromEntries(Object.entries(o).filter(([, v]) => !FREE.has(v)));
+  return similarShifts(strip(a), strip(b));
 }
 /* Gleiche Dienste (ohne freie Tage): beide leer oder mind. 80 % gleich */
 function similarShifts(a, b){ return (!Object.keys(a).length && !Object.keys(b).length) || similar(a, b); }
@@ -649,7 +658,7 @@ function parsePageItems(items){
     const n = Object.keys(codes).length;
     if (!label) continue;                                   // Zeilen ohne Namen (z.B. Notizen)
     if (HOURS_RE.test(label)){ if (cur) cur.closed = true; continue; }   // Arbeitszeit-Zeile
-    const dup = cur && !cur.closed && similar(codes, cur.codes);
+    const dup = cur && !cur.closed && similarWork(codes, cur.codes);
     if (cur && !cur.closed && !cur.first && (n === 0 || dup)){ cur.first = label; continue; }  // Vorname
     if (n === 0) continue;                                  // sonstige Textzeile ohne Dienste
     flush();
@@ -1106,8 +1115,9 @@ function renderDay(main, m){
 function toggleFav(k){
   if (!k) return;
   if (/^NACHT/.test(k)) k = 'N';
+  if (isFreeQ(k)) k = FREE_KEY;
   const i = state.favorites.indexOf(k);
-  if (i >= 0){ state.favorites.splice(i,1); toast(`${k} aus Favoriten entfernt`); } else { state.favorites.push(k); state.favorites.sort(sortCodes); toast(`${k} als Favorit gespeichert`); }
+  if (i >= 0){ state.favorites.splice(i,1); toast(`${chipLabel(k)} aus Favoriten entfernt`); } else { state.favorites.push(k); state.favorites.sort(sortCodes); toast(`${chipLabel(k)} als Favorit gespeichert`); }
   save();
 }
 function drawChips(m){
@@ -1117,9 +1127,10 @@ function drawChips(m){
   const groups = all.filter(g => !isInternal(g));
   const internal = all.filter(g => isInternal(g));
   if (internal.some(g => state.selected.includes(g))) state.showInternal = true;
-  const chip = (k, fav) => `<button class="chip ${state.selected.includes(k)?'active':''}" data-k="${esc(k)}">${fav?ICON.star.replace('<svg','<svg class="s"'):''}${esc(k === 'N' ? 'N · Nacht' : k)}</button>`;
+  const chip = (k, fav) => `<button class="chip ${state.selected.includes(k)?'active':''}" data-k="${esc(k)}">${fav?ICON.star.replace('<svg','<svg class="s"'):''}${esc(chipLabel(k))}</button>`;
   el.innerHTML = `<button class="chip ${!state.selected.length && !normQ(state.query)?'active':''}" data-k="">Alle</button>`
     + favs.map(k => chip(k, true)).join('') + groups.map(k => chip(k, false)).join('')
+    + (favs.includes(FREE_KEY) ? '' : chip(FREE_KEY, false))
     + (internal.length ? `<button class="chip more" id="moreToggle">Weitere Dienste ${state.showInternal ? '▴' : '▾'}</button>` : '')
     + (state.showInternal ? internal.map(k => chip(k, false)).join('') : '')
     + `<button class="chip more" id="favEdit">${ICON.star.replace('<svg','<svg class="s"')} Favoriten</button>`;
@@ -1136,21 +1147,25 @@ function drawChips(m){
 function drawResults(m){
   const d = state.day;
   const qs = normQ(state.query) ? [state.query] : state.selected;
+  const wantFree = qs.some(isFreeQ), codeQs = qs.filter(q => !isFreeQ(q));
   const working = m.people.filter(p => p.shifts[d]);
-  const hit = working.filter(p => !qs.length || qs.some(q => matches(p.shifts[d], q)));
+  const hit = !qs.length ? working : working.filter(p => codeQs.some(q => matches(p.shifts[d], q)));
   const byCode = {};
   hit.forEach(p => (byCode[p.shifts[d]] = byCode[p.shifts[d]] || []).push(p));
   const codes = Object.keys(byCode).sort(sortCodes);
   let html = '';
-  if (!codes.length) html = `<div class="empty-state" style="padding:30px 10px"><p>Niemand mit ${qs.length ? '„' + esc(qs.join(', ')) + '“' : 'Dienst'} an diesem Tag.</p></div>`;
+  const freeList = m.people.filter(p => !p.shifts[d]).sort((a,b) => a.last.localeCompare(b.last,'de'));
+  if (!codes.length && !(wantFree && freeList.length)) html = `<div class="empty-state" style="padding:30px 10px"><p>Niemand mit ${qs.length ? '„' + esc(qs.map(chipLabel).join(', ')) + '“' : 'Dienst'} an diesem Tag.</p></div>`;
   for (const c of codes){
     const list = byCode[c].sort((a,b) => a.last.localeCompare(b.last,'de'));
     html += `<div class="group"><div class="group-head">${pill(c, true)}<b>${c === 'N' ? 'Nachtdienst' : ''}</b><span class="cnt">${list.length} ${list.length===1?'Person':'Personen'}</span></div>
       <div class="people">${list.map(p => personRow(p)).join('')}</div></div>`;
   }
-  if (!qs.length){
-    const free = m.people.filter(p => !p.shifts[d]).sort((a,b) => a.last.localeCompare(b.last,'de'));
-    if (free.length) html += `<details class="free"><summary>Frei (${free.length}) ▾</summary><div class="people">${free.map(p => personRow(p)).join('')}</div></details>`;
+  if (wantFree && freeList.length){
+    html += `<div class="group"><div class="group-head"><span class="pill">0</span><b>Frei</b><span class="cnt">${freeList.length} ${freeList.length===1?'Person':'Personen'}</span></div>
+      <div class="people">${freeList.map(p => personRow(p)).join('')}</div></div>`;
+  } else if (!qs.length && freeList.length){
+    html += `<details class="free"><summary>Frei (${freeList.length}) ▾</summary><div class="people">${freeList.map(p => personRow(p)).join('')}</div></details>`;
   }
   const el = $('#results'); el.innerHTML = html;
   el.onclick = e => { const r = e.target.closest('[data-pid]'); if (r) go(() => { state.viewPerson = r.dataset.pid; state.tab = 'person'; state.personOverview = false; }); };
@@ -1163,7 +1178,7 @@ function openFavSheet(m){
   const item = k => `<div class="code-item">${pill(k)}<button class="star-btn ${state.favorites.includes(k)?'on':''}" data-fav="${esc(k)}">${ICON.star}</button></div>`;
   const draw = body => {
     body.innerHTML = `<p class="hint">Markierte Dienste erscheinen als Erstes in der Filterleiste. Eine Gruppe wie „6“ findet 6U, 6I und 6T.</p>
-      <div class="section-title">Gruppen</div><div class="code-grid">${groups.filter(g => !isInternal(g)).map(item).join('')}</div>
+      <div class="section-title">Gruppen</div><div class="code-grid">${groups.filter(g => !isInternal(g)).map(item).join('')}<div class="code-item"><span class="pill">0 · Frei</span><button class="star-btn ${state.favorites.includes(FREE_KEY)?'on':''}" data-fav="${FREE_KEY}">${ICON.star}</button></div></div>
       <div class="section-title">Einzelne Dienste</div><div class="code-grid">${codes.filter(c => !groups.includes(c) && !isInternal(c)).map(item).join('')}</div>
       <div class="section-title">Weitere Dienste</div><div class="code-grid">${groups.filter(isInternal).map(item).join('')}</div>`;
     body.onclick = e => { const b = e.target.closest('[data-fav]'); if (b){ toggleFav(b.dataset.fav); draw(body); if ($('#chips')) drawChips(m); } };
