@@ -303,7 +303,10 @@ function personById(m, id){ return m && m.people.find(p => p.id === id); }
 
 /* Shift codes: "6U" -> {num:6, suf:"U"}; "N" -> {num:null,suf:"N"} */
 function parseCode(c){ const m = /^(\d+)(.*)$/.exec(c); return m ? {num:+m[1], suf:m[2]} : {num:null, suf:c}; }
-function codeRank(c){ const p = parseCode(c); if (p.num!==null) return p.num*100 + (p.suf.charCodeAt(0)||0)/1000; if (c==='N') return 2400; return 3000; }
+/* Interne Kürzel (keine echten Dienste) – werden hinter "Weitere Dienste" versteckt */
+const INTERNAL = new Set(['EF','ES','F4','FB','FE','KT','S','SCH','UNT','ZA']);
+function isInternal(c){ return INTERNAL.has(String(c).toUpperCase().replace(/[.\s]+/g,'')); }
+function codeRank(c){ const p = parseCode(c); if (isInternal(c)) return 4000; if (p.num!==null) return p.num*100 + (p.suf.charCodeAt(0)||0)/1000; if (c==='N') return 2400; return 3000; }
 function sortCodes(a,b){ return codeRank(a)-codeRank(b) || a.localeCompare(b); }
 function codeHue(c){
   const p = parseCode(c);
@@ -573,13 +576,19 @@ function toggleFav(k){
 function drawChips(m){
   const el = $('#chips');
   const favs = state.favorites;
-  const groups = [...new Set(allCodes(m).map(groupKey))].sort(sortCodes).filter(g => !favs.includes(g));
+  const all = [...new Set(allCodes(m).map(groupKey))].sort(sortCodes).filter(g => !favs.includes(g));
+  const groups = all.filter(g => !isInternal(g));
+  const internal = all.filter(g => isInternal(g));
+  if (internal.some(g => state.selected.includes(g))) state.showInternal = true;
   const chip = (k, fav) => `<button class="chip ${state.selected.includes(k)?'active':''}" data-k="${esc(k)}">${fav?ICON.star.replace('<svg','<svg class="s"'):''}${esc(k === 'N' ? 'N · Nacht' : k)}</button>`;
   el.innerHTML = `<button class="chip ${!state.selected.length && !normQ(state.query)?'active':''}" data-k="">Alle</button>`
     + favs.map(k => chip(k, true)).join('') + groups.map(k => chip(k, false)).join('')
+    + (internal.length ? `<button class="chip more" id="moreToggle">Weitere Dienste ${state.showInternal ? '▴' : '▾'}</button>` : '')
+    + (state.showInternal ? internal.map(k => chip(k, false)).join('') : '')
     + `<button class="chip more" id="favEdit">${ICON.star.replace('<svg','<svg class="s"')} Favoriten</button>`;
   el.onclick = e => {
     if (e.target.closest('#favEdit')) return openFavSheet(m);
+    if (e.target.closest('#moreToggle')){ state.showInternal = !state.showInternal; save(); const sl = el.scrollLeft; drawChips(m); el.scrollLeft = sl; return; }
     const b = e.target.closest('[data-k]'); if (!b) return;
     const k = b.dataset.k;
     state.query = ''; $('#dq').value = ''; $('#favQ').classList.add('hidden');
@@ -617,8 +626,9 @@ function openFavSheet(m){
   const item = k => `<div class="code-item">${pill(k)}<button class="star-btn ${state.favorites.includes(k)?'on':''}" data-fav="${esc(k)}">${ICON.star}</button></div>`;
   const draw = body => {
     body.innerHTML = `<p class="hint">Markierte Dienste erscheinen als Erstes in der Filterleiste. Eine Gruppe wie „6“ findet 6U, 6I und 6T.</p>
-      <div class="section-title">Gruppen</div><div class="code-grid">${groups.map(item).join('')}</div>
-      <div class="section-title">Einzelne Dienste</div><div class="code-grid">${codes.filter(c => !groups.includes(c)).map(item).join('')}</div>`;
+      <div class="section-title">Gruppen</div><div class="code-grid">${groups.filter(g => !isInternal(g)).map(item).join('')}</div>
+      <div class="section-title">Einzelne Dienste</div><div class="code-grid">${codes.filter(c => !groups.includes(c) && !isInternal(c)).map(item).join('')}</div>
+      <div class="section-title">Weitere Dienste</div><div class="code-grid">${groups.filter(isInternal).map(item).join('')}</div>`;
     body.onclick = e => { const b = e.target.closest('[data-fav]'); if (b){ toggleFav(b.dataset.fav); draw(body); if ($('#chips')) drawChips(m); } };
   };
   openSheet('Dienst-Favoriten', '', draw);
