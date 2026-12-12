@@ -581,6 +581,8 @@ function similar(a, b){
   let same = 0; ks.forEach(k => { if (a[k] === b[k]) same++; });
   return same / ks.size >= 0.8;
 }
+/* Gleiche Dienste (ohne freie Tage): beide leer oder mind. 80 % gleich */
+function similarShifts(a, b){ return (!Object.keys(a).length && !Object.keys(b).length) || similar(a, b); }
 /* Zählzeile: (fast) jeder Tag enthält eine reine Zahl, und viele davon sind nicht 0
    – oder alle Zahlen stehen in einem einzigen Textblock ("10 9 9 11 …") */
 function isCountRow(row, nDays){
@@ -678,7 +680,7 @@ async function parsePdf(buf){
   try { pdf = await pdfjsLib.getDocument({data: buf}).promise; }
   catch(e){ throw new ImportError(e && e.name === 'PasswordException' ? 'password' : 'broken'); }
   let year = null, month = null, textItems = 0;
-  const people = []; const seen = new Set();
+  const people = [], raw = []; const seen = new Set();
   for (let pn = 1; pn <= pdf.numPages; pn++){
     const page = await pdf.getPage(pn);
     const tc = await page.getTextContent();
@@ -691,12 +693,18 @@ async function parsePdf(buf){
     textItems += items.length;
     const res = parsePageItems(items);
     if (res.year && !year){ year = res.year; month = res.month; }
-    for (const p of res.people){
-      let id = p.last + '|' + p.first; let k = 2; while (seen.has(id)) id = p.last + '|' + p.first + '#' + (k++);
-      seen.add(id);
-      people.push({id, last: p.last, first: p.first, shifts: p.shifts});
+    // Seitenumbruch mitten in einer Person: Nachname unten auf der einen Seite, Vorname (mit denselben Diensten) oben auf der nächsten
+    const prev = raw[raw.length-1], firstHere = res.people[0];
+    if (prev && !prev.first && firstHere && !firstHere.first && similarShifts(prev.shifts, firstHere.shifts)){
+      prev.first = firstHere.last; res.people.shift();
     }
+    raw.push(...res.people);
     if (res.stop) break;
+  }
+  for (const p of raw){
+    let id = p.last + '|' + p.first; let k = 2; while (seen.has(id)) id = p.last + '|' + p.first + '#' + (k++);
+    seen.add(id);
+    people.push({id, last: p.last, first: p.first, shifts: p.shifts});
   }
   if (!textItems) throw new ImportError('notext');
   if (!year) throw new ImportError('nomonth');
