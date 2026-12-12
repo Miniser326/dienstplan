@@ -177,6 +177,20 @@ details.free summary::-webkit-details-marker{display:none}
 .code-item .star-btn svg{width:18px;height:18px}
 .hint{font-size:13px;color:var(--muted);margin:6px 4px 12px}
 
+.welcome{text-align:center;padding:28px 10px 14px}
+.welcome .big{width:64px;height:64px;margin:0 auto 12px;border-radius:20px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}
+.welcome .big svg{width:32px;height:32px}
+.welcome h2{margin:0 0 4px;font-size:22px}
+.ob{display:flex;flex-direction:column;gap:16px}
+.ob-step{display:flex;gap:12px;align-items:flex-start}
+.ob-step.dim{opacity:.5}
+.ob-num{width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-text);display:grid;place-items:center;font-weight:700;flex:none}
+.ob-step .muted{color:var(--muted);font-size:13px;margin-top:2px}
+ol.steps{margin:4px 0 12px;padding-left:22px;line-height:1.6}
+ol.steps li{margin-bottom:8px}
+.install-card{border:1.5px solid var(--accent)}
+.qr-box{background:#fff;border-radius:16px;padding:14px;width:min(240px,70vw);margin:4px auto 0}
+.qr-box svg{width:100%;height:auto;display:block;stroke:none;stroke-width:0}
 .legal{font-size:14px;line-height:1.55}
 .legal h4{margin:18px 0 6px;font-size:15px}
 .legal h4:first-child{margin-top:4px}
@@ -662,6 +676,24 @@ async function importFiles(files){
   showLoading(false);
   if (last){ state.current = last; state.day = null; if (!state.defaultPerson && !state.viewPerson) state.tab = 'person'; }
   save(); closeSheet(); render(); toast(msgs.join(' · '));
+  // Erster Import: direkt fragen, wer man selbst ist
+  if (last && !state.defaultPerson) setTimeout(() => openPersonSheet(true), 350);
+}
+
+/* PDFs, die über "Teilen → Dienstplan" (Android) an die App geschickt wurden */
+async function consumeShared(){
+  if (!new URLSearchParams(location.search).has('shared')) return;
+  history.replaceState(null, '', location.pathname);
+  if (!('caches' in window)) return;
+  const c = await caches.open('dienstplan-share');
+  const files = [];
+  for (const req of await c.keys()){
+    const r = await c.match(req);
+    const name = decodeURIComponent(req.url.split('/').pop().replace(/^\d+-/, '')) || 'dienstplan.pdf';
+    files.push(new File([await r.blob()], name, {type: 'application/pdf'}));
+    await c.delete(req);
+  }
+  if (files.length) importFiles(files); else toast('Keine PDF empfangen');
 }
 
 /* ================= UI: shell ================= */
@@ -701,11 +733,49 @@ function render(){
 }
 function pickDefaultMonth(ks){ if (!ks.length) return null; const t = today(); const k = `${t.y}-${pad(t.m)}`; return ks.includes(k) ? k : ks[ks.length-1]; }
 
+/* ================= Installieren ================= */
+let deferredPrompt = null;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isAndroid = () => /Android/i.test(navigator.userAgent);
+const isHosted = () => location.protocol === 'https:' || location.hostname === 'localhost';
+function canInstall(){ return !isStandalone() && isHosted() && (!!deferredPrompt || isIOS() || isAndroid()); }
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; if (state.tab === 'months' || !monthObj()) render(); });
+window.addEventListener('appinstalled', () => { deferredPrompt = null; toast('App installiert – du findest sie jetzt auf dem Startbildschirm'); render(); });
+async function doInstall(){
+  if (deferredPrompt){ deferredPrompt.prompt(); try { await deferredPrompt.userChoice; } catch(e){} deferredPrompt = null; render(); }
+  else openInstallHelp();
+}
+const SHARE_ICON = '<svg viewBox="0 0 24 24" style="width:18px;height:18px;vertical-align:-3px"><path d="M12 15V3M7 8l5-5 5 5M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg>';
+function openInstallHelp(){
+  const ios = isIOS();
+  const steps = ios
+    ? [`Öffne diese Seite in <b>Safari</b>.`, `Tippe unten auf <b>Teilen</b> ${SHARE_ICON}.`, `Wähle <b>„Zum Home-Bildschirm“</b> (evtl. etwas nach unten scrollen).`, `Tippe oben rechts auf <b>„Hinzufügen“</b>.`, `Starte die App ab jetzt über das neue Symbol auf dem Home-Bildschirm.`]
+    : [`Öffne diese Seite in <b>Chrome</b>.`, `Tippe oben rechts auf das Menü <b>⋮</b>.`, `Wähle <b>„App installieren“</b> oder <b>„Zum Startbildschirm hinzufügen“</b>.`, `Bestätige mit <b>„Installieren“</b>.`, `Starte die App ab jetzt über das neue Symbol auf dem Startbildschirm.`];
+  openSheet(ios ? 'Auf dem iPhone installieren' : 'App installieren', `<ol class="steps">${steps.map(s => `<li>${s}</li>`).join('')}</ol>
+    <p class="hint">Die App braucht danach kein Internet mehr. Deine Daten bleiben nur auf deinem Handy.</p>`);
+}
+function installCardHtml(){
+  if (!canInstall()) return '';
+  return `<div class="row install-card"><div class="mini-avatar" style="background:var(--accent-soft);color:var(--accent)">${ICON.upload.replace('M12 16V4M7 9l5-5 5 5','M12 4v12M7 11l5 5 5-5')}</div>
+    <div class="grow"><b>App installieren</b><div class="muted">Mit eigenem Symbol auf dem Startbildschirm, funktioniert offline</div></div>
+    <button class="chg-btn" data-install>${isIOS() && !deferredPrompt ? 'So geht’s' : 'Installieren'}</button></div>`;
+}
+
+/* ================= Erster Start ================= */
 function renderEmpty(main){
-  main.innerHTML = `<div class="empty-state"><div class="big">${ICON.cal}</div><h2>Noch kein Dienstplan</h2>
-  <p>Importiere die PDF deines Dienstplans. Die Daten bleiben nur auf diesem Gerät.</p>
-  <button class="btn" id="imp">${ICON.upload} PDF importieren</button></div>`;
+  const inst = canInstall();
+  let n = 0;
+  const step = (title, text, btn, dim) => `<div class="ob-step ${dim?'dim':''}"><div class="ob-num">${++n}</div><div class="grow"><b>${title}</b><div class="muted">${text}</div>${btn||''}</div></div>`;
+  main.innerHTML = `<div class="welcome"><div class="big">${ICON.cal}</div><h2>Willkommen!</h2><p class="muted">In ${inst ? 'drei' : 'zwei'} Schritten zu deinem Dienstplan.</p></div>
+    <div class="card ob">
+      ${inst ? step('App installieren', 'Damit du sie wie jede andere App über ein Symbol öffnen kannst.', `<button class="btn secondary" data-install style="margin-top:10px">${isIOS() && !deferredPrompt ? 'So geht’s' : 'Installieren'}</button>`) : ''}
+      ${step('Dienstplan-PDF importieren', 'Wähle die PDF aus, die du von der Arbeit bekommst.' + (isAndroid() && isStandalone() ? ' Tipp: Du kannst die PDF auch direkt in WhatsApp oder der Mail über <b>Teilen → Dienstplan</b> öffnen.' : ''), `<button class="btn" id="imp" style="margin-top:10px">${ICON.upload} PDF auswählen</button>`)}
+      ${step('Dich selbst auswählen', 'Danach zeigt die App immer zuerst deinen Plan.', '', true)}
+    </div>
+    <p class="hint" style="text-align:center">Deine Daten bleiben nur auf diesem Gerät – es wird nichts hochgeladen.</p>`;
   $('#imp').onclick = pickFile;
+  main.querySelectorAll('[data-install]').forEach(b => b.onclick = doInstall);
 }
 
 /* ================= Person view ================= */
@@ -767,8 +837,9 @@ function renderPerson(main, m){
 
 function openPersonSheet(){
   const m = monthObj(); if (!m) return;
+  const onboarding = arguments[0] === true;   // erster Start: "Wer bist du?"
   const people = [...m.people].sort((a,b) => a.last.localeCompare(b.last, 'de'));
-  openSheet('Person auswählen', `<div class="search" style="margin-bottom:10px">${ICON.search}<input id="pq" placeholder="Name suchen…" autocomplete="off"></div><div id="plist"></div>`, body => {
+  openSheet(onboarding ? 'Wer bist du?' : 'Person auswählen', `${onboarding ? '<p class="hint" style="margin-top:0">Tippe auf deinen Namen – dein Plan wird dann immer zuerst angezeigt. Ändern kannst du das jederzeit über den Stern.</p>' : ''}<div class="search" style="margin-bottom:10px">${ICON.search}<input id="pq" placeholder="Name suchen…" autocomplete="off"></div><div id="plist"></div>`, body => {
     const draw = () => {
       const q = body.querySelector('#pq').value.trim().toLowerCase();
       const list = people.filter(p => !q || fullName(p).toLowerCase().includes(q) || (p.last + ' ' + p.first).toLowerCase().includes(q));
@@ -783,7 +854,12 @@ function openPersonSheet(){
       const st = e.target.closest('[data-star]');
       if (st){ const id = st.dataset.star; state.defaultPerson = state.defaultPerson === id ? null : id; if (state.defaultPerson) state.viewPerson = id; save(); draw(); render(); return; }
       const row = e.target.closest('[data-id]');
-      if (row){ state.viewPerson = row.dataset.id; state.tab = 'person'; save(); closeSheet(); render(); window.scrollTo(0,0); }
+      if (row){
+        state.viewPerson = row.dataset.id; state.tab = 'person';
+        if (onboarding){ state.defaultPerson = row.dataset.id; }
+        save(); closeSheet(); render(); window.scrollTo(0,0);
+        if (onboarding){ const p = personById(m, row.dataset.id); toast(`Hallo ${p.first || p.last}! Das ist dein Plan.`); }
+      }
     };
   }, true);
 }
@@ -960,7 +1036,7 @@ function openMonthSheet(){
   openSheet('Monat wählen', '', draw);
 }
 function renderMonths(main){
-  main.innerHTML = `<div class="section-title">Importierte Monate</div><div id="ml">${monthListHtml() || '<p class="hint">Noch keine Monate importiert.</p>'}</div>
+  main.innerHTML = `${canInstall() ? '<div style="margin-top:12px">' + installCardHtml() + '</div>' : ''}<div class="section-title">Importierte Monate</div><div id="ml">${monthListHtml() || '<p class="hint">Noch keine Monate importiert.</p>'}</div>
     <button class="btn block" id="imp" style="margin-top:10px">${ICON.upload} Dienstplan-PDF importieren</button>
     <p class="hint">Du kannst mehrere PDFs auf einmal auswählen. Ein erneuter Import desselben Monats ersetzt die alte Version.</p>
     <div class="section-title">Einstellungen</div>
@@ -969,12 +1045,16 @@ function renderMonths(main){
     <div class="section-title">Datensicherung</div>
     <div style="display:flex;gap:8px"><button class="btn secondary" id="exp" style="flex:1">Exportieren</button><button class="btn secondary" id="impJ" style="flex:1">Wiederherstellen</button></div>
     <p class="hint">Alle Daten werden nur lokal in diesem Browser gespeichert.</p>
+    <div class="section-title">Kollegen</div>
+    <button class="row" id="shareApp" style="text-align:left;width:100%"><div class="grow"><b>App weitergeben</b><div class="muted">QR-Code, Link und Anleitung für Kolleginnen und Kollegen</div></div><span class="muted">›</span></button>
     <div class="section-title">Rechtliches</div>
     <div class="list"><button class="row" data-legal="privacy" style="text-align:left"><div class="grow"><b>Datenschutz</b></div><span class="muted">›</span></button>
       <button class="row" data-legal="imprint" style="text-align:left"><div class="grow"><b>Impressum</b></div><span class="muted">›</span></button>
       <button class="row" data-legal="licenses" style="text-align:left"><div class="grow"><b>Lizenzen</b><div class="muted">Verwendete Open-Source-Software</div></div><span class="muted">›</span></button></div>
     <p class="hint">Ohne Gewähr – maßgeblich ist immer der offizielle Dienstplan.</p>`;
   main.querySelectorAll('[data-legal]').forEach(b => b.onclick = () => openLegal(b.dataset.legal));
+  main.querySelectorAll('[data-install]').forEach(b => b.onclick = doInstall);
+  $('#shareApp').onclick = openShareApp;
   $('#imp').onclick = pickFile;
   bindMonthList($('#ml'), () => renderMonths(main));
   $('#autoDel').onclick = () => {
@@ -992,6 +1072,31 @@ function renderMonths(main){
     inp.onchange = async () => { try{ const d = JSON.parse(await inp.files[0].text()); Object.assign(state.months, d.months || {}); if (d.favorites) state.favorites = [...new Set([...state.favorites, ...d.favorites])]; if (d.defaultPerson && !state.defaultPerson) state.defaultPerson = d.defaultPerson; save(); render(); toast('Daten wiederhergestellt'); }catch(e){ toast('Datei konnte nicht gelesen werden'); } };
     inp.click();
   };
+}
+
+/* ================= App weitergeben ================= */
+const APP_URL = 'https://miniser326.github.io/dienstplan/';
+/* QR-Code für APP_URL (Fehlerkorrektur M), Zeile für Zeile: 1 = schwarz */
+const QR_BITS = '11111110110010100010001111111,10000010100011000011101000001,10111010100001011011101011101,10111010011101000100001011101,10111010101110101101001011101,10000010011110001100101000001,11111110101010101010101111111,00000000000001001001100000000,10011111101010110100010010111,11000001100101110011010110110,10101111101001011010010010100,00001100011010011111110101001,00001010111000110011101100001,01111101000100111110001111111,10000111010010111101001000101,10101000011000010011011100101,10001010011010100001100101000,11111100000001010011010010110,11101011001000010111111011001,11010000001000101000001001100,11000010011111111101111111110,00000000100000110111100011000,11111110111010111001101011000,10000010110110101100100010001,10111010111111101011111111010,10111010101110011111000000001,10111010011111111101000110111,10000010011110100001001111101,11111110110000110000101000000';
+function qrSvg(){
+  const rows = QR_BITS.split(','), n = rows.length, m = 4; let d = '';
+  rows.forEach((r, y) => [...r].forEach((b, x) => { if (b === '1') d += `M${x+m} ${y+m}h1v1h-1z`; }));
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n+2*m} ${n+2*m}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+function openShareApp(){
+  const qr = qrSvg();
+  openSheet('App weitergeben', `<div class="qr-box">${qr}</div>
+    <p style="text-align:center;margin:8px 0 14px;word-break:break-all"><b>${esc(APP_URL)}</b></p>
+    <p class="hint" style="text-align:center;margin-top:-6px">Kollegen scannen den Code mit der Handy-Kamera und folgen den Schritten in der App.</p>
+    <button class="btn block" id="shLink">${SHARE_ICON} Link teilen (z.B. WhatsApp)</button>
+    <button class="btn secondary block" id="shGuide" style="margin-top:8px">Anleitung zum Ausdrucken öffnen</button>`, body => {
+    body.querySelector('#shLink').onclick = async () => {
+      const data = {title: 'Dienstplan-App', text: 'Dienstplan-App: einfach öffnen, installieren und die Dienstplan-PDF importieren. Alles bleibt auf deinem Handy.', url: APP_URL};
+      if (navigator.share){ try { await navigator.share(data); } catch(e){} }
+      else { try { await navigator.clipboard.writeText(APP_URL); toast('Link kopiert'); } catch(e){ toast(APP_URL); } }
+    };
+    body.querySelector('#shGuide').onclick = () => window.open(APP_URL + 'anleitung.html', '_blank');
+  });
 }
 
 /* ================= Rechtliches ================= */
@@ -1044,6 +1149,7 @@ function cleanupOldMonths(){
 initPdf();
 cleanupOldMonths();
 render();
+consumeShared();
 </script>
 <script>if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');</script>
 </body>
