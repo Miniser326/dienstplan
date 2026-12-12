@@ -54,6 +54,12 @@ nav.tabs button.active{color:var(--accent);background:var(--accent-soft)}
 .fab svg{width:24px;height:24px;stroke-width:2.6}
 .fab:active{transform:scale(.96)}
 .row.def{outline:2px solid var(--accent);outline-offset:-2px}
+.err-box{background:var(--surface2);border-radius:14px;padding:12px 14px;margin-bottom:10px;border-left:4px solid #ef4444}
+.err-head{display:flex;align-items:center;gap:8px;font-size:16px}
+.err-head svg{color:#ef4444;flex:none}
+.err-file{font-size:12px;margin:2px 0 6px;word-break:break-all}
+.err-box p{margin:4px 0}
+.err-tip{font-size:14px}
 
 /* Person header */
 .person-head{display:flex;align-items:center;gap:12px}
@@ -508,6 +514,7 @@ const ICON = {
   x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   cal:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>',
   plus:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  alert:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg>',
 };
 if (state.tab === 'months') state.tab = 'settings';   // alte Version hatte den Tab "Monate"
 function today(){ const d = new Date(); return {y:d.getFullYear(), m:d.getMonth()+1, d:d.getDate()}; }
@@ -644,9 +651,25 @@ function parsePageItems(items){
   return out;
 }
 
+/* Verständliche Import-Fehler: code → Titel + Erklärung + Tipp */
+class ImportError extends Error { constructor(code){ super(code); this.code = code; } }
+const IMPORT_ERRORS = {
+  notpdf:    ['Keine PDF-Datei', 'Die Datei ist keine PDF.', 'Bitte die Dienstplan-PDF auswählen – keine Fotos, Screenshots oder Word-Dateien.'],
+  password:  ['PDF ist passwortgeschützt', 'Die App kann geschützte PDFs nicht öffnen.', 'Bitte eine PDF ohne Passwort besorgen.'],
+  broken:    ['PDF ist beschädigt', 'Die Datei konnte nicht geöffnet werden – vermutlich ist sie unvollständig oder kaputt.', 'Die PDF nochmal herunterladen (z.B. in WhatsApp erst ganz laden lassen) und erneut versuchen.'],
+  notext:    ['PDF enthält keinen Text', 'Die PDF besteht nur aus Bildern – z.B. ein eingescannter oder abfotografierter Dienstplan.', 'Die App braucht die originale PDF aus dem Dienstplan-Programm, keinen Scan.'],
+  nomonth:   ['Monat nicht gefunden', 'Oben links im Plan wurde kein Monat mit Jahr erkannt (z.B. „Januar 2027“).', 'Ist das wirklich der Dienstplan? Falls ja, hat sich vermutlich das Format geändert.'],
+  nopeople:  ['Format nicht erkannt', 'Der Monat wurde gefunden, aber keine Namen mit Diensten.', 'Vermutlich hat sich das Layout des Dienstplans geändert. Bitte gib demjenigen Bescheid, der die App betreut, und schick ihm die PDF.'],
+  unknown:   ['Unbekannter Fehler', 'Beim Lesen der PDF ist etwas schiefgelaufen.', 'App schließen, neu öffnen und nochmal versuchen.'],
+};
+
 async function parsePdf(buf){
-  const pdf = await pdfjsLib.getDocument({data: buf}).promise;
-  let year = null, month = null;
+  const head = String.fromCharCode(...buf.slice(0, 1024));
+  if (!head.includes('%PDF')) throw new ImportError('notpdf');
+  let pdf;
+  try { pdf = await pdfjsLib.getDocument({data: buf}).promise; }
+  catch(e){ throw new ImportError(e && e.name === 'PasswordException' ? 'password' : 'broken'); }
+  let year = null, month = null, textItems = 0;
   const people = []; const seen = new Set();
   for (let pn = 1; pn <= pdf.numPages; pn++){
     const page = await pdf.getPage(pn);
@@ -657,6 +680,7 @@ async function parsePdf(buf){
       const [vx, vy] = vp.convertToViewportPoint(it.transform[4], it.transform[5]);
       return {s: it.str.replace(/\s+/g,' ').trim(), x: vx, y: -vy};
     });
+    textItems += items.length;
     const res = parsePageItems(items);
     if (res.year && !year){ year = res.year; month = res.month; }
     for (const p of res.people){
@@ -666,27 +690,40 @@ async function parsePdf(buf){
     }
     if (res.stop) break;
   }
-  if (!year || !people.length) throw new Error('Kein Dienstplan in der PDF gefunden.');
+  if (!textItems) throw new ImportError('notext');
+  if (!year) throw new ImportError('nomonth');
+  if (!people.length) throw new ImportError('nopeople');
   return {key: `${year}-${pad(month)}`, year, month, label: `${MONTHS[month-1]} ${year}`, imported: Date.now(), people};
 }
 
 async function importFiles(files){
   if (!files.length) return;
   showLoading(true);
-  let last = null; const msgs = [];
+  let last = null; const msgs = []; const errors = [];
   for (const f of files){
     try{
       const m = await parsePdf(new Uint8Array(await f.arrayBuffer()));
       const existed = !!state.months[m.key];
       state.months[m.key] = m; last = m.key;
       msgs.push(`${m.label} ${existed ? 'aktualisiert' : 'importiert'} (${m.people.length} Personen)` + (state.autoDelete && isExpired(m) ? ' – älter als 6 Monate, wird beim nächsten Start automatisch gelöscht' : ''));
-    }catch(e){ console.error(e); msgs.push(`${f.name}: ${e.message || 'Fehler beim Lesen'}`); }
+    }catch(e){ console.error(e); errors.push({name: f.name, code: e instanceof ImportError ? e.code : 'unknown'}); }
   }
   showLoading(false);
   if (last){ state.current = last; state.day = null; if (!state.defaultPerson && !state.viewPerson) state.tab = 'person'; }
-  save(); closeSheet(); render(); toast(msgs.join(' · '));
+  save(); closeSheet(); render();
+  if (msgs.length) toast(msgs.join(' · '));
+  if (errors.length){ setTimeout(() => showImportErrors(errors, msgs.length), msgs.length ? 600 : 0); return; }
   // Erster Import: direkt fragen, wer man selbst ist
   if (last && !state.defaultPerson) setTimeout(() => openPersonSheet(true), 350);
+}
+function showImportErrors(errors, okCount){
+  const html = errors.map(({name, code}) => { const [t, why, tip] = IMPORT_ERRORS[code] || IMPORT_ERRORS.unknown;
+    return `<div class="err-box"><div class="err-head">${ICON.alert}<b>${esc(t)}</b></div><div class="muted err-file">${esc(name)}</div><p>${esc(why)}</p><p class="err-tip"><b>Tipp:</b> ${esc(tip)}</p></div>`; }).join('')
+    + (okCount ? `<p class="hint">${okCount} andere Datei${okCount===1?' wurde':'en wurden'} erfolgreich eingelesen.</p>` : '')
+    + `<button class="btn block" id="errRetry" style="margin-top:12px">${ICON.plus} Andere PDF auswählen</button>`;
+  openSheet(errors.length === 1 ? 'Datei konnte nicht gelesen werden' : `${errors.length} Dateien konnten nicht gelesen werden`, html, body => {
+    body.querySelector('#errRetry').onclick = () => { closeSheet(); pickFile(); };
+  });
 }
 
 /* PDFs, die über "Teilen → Dienstplan" (Android) an die App geschickt wurden */
