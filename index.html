@@ -270,7 +270,8 @@ const state = Object.assign({
   showFree: false,
   day: null,            // selected day number in day view
   selected: [],         // selected filter chips in day view
-  query: ''
+  query: '',
+  autoDelete: true      // Monate automatisch löschen, wenn sie älter als 6 Monate sind
 }, load());
 function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } }
 function save(){ const s = Object.assign({}, state); delete s.query; localStorage.setItem(KEY, JSON.stringify(s)); }
@@ -414,7 +415,7 @@ async function importFiles(files){
       const m = await parsePdf(new Uint8Array(await f.arrayBuffer()));
       const existed = !!state.months[m.key];
       state.months[m.key] = m; last = m.key;
-      msgs.push(`${m.label} ${existed ? 'aktualisiert' : 'importiert'} (${m.people.length} Personen)`);
+      msgs.push(`${m.label} ${existed ? 'aktualisiert' : 'importiert'} (${m.people.length} Personen)` + (state.autoDelete && isExpired(m) ? ' – älter als 6 Monate, wird beim nächsten Start automatisch gelöscht' : ''));
     }catch(e){ console.error(e); msgs.push(`${f.name}: ${e.message || 'Fehler beim Lesen'}`); }
   }
   showLoading(false);
@@ -661,11 +662,20 @@ function renderMonths(main){
   main.innerHTML = `<div class="section-title">Importierte Monate</div><div id="ml">${monthListHtml() || '<p class="hint">Noch keine Monate importiert.</p>'}</div>
     <button class="btn block" id="imp" style="margin-top:10px">${ICON.upload} Dienstplan-PDF importieren</button>
     <p class="hint">Du kannst mehrere PDFs auf einmal auswählen. Ein erneuter Import desselben Monats ersetzt die alte Version.</p>
+    <div class="section-title">Einstellungen</div>
+    <div class="row"><div class="grow"><b>Alte Monate automatisch löschen</b><div class="muted">Monate werden 6 Monate nach ihrem Ende gelöscht</div></div>
+      <button class="switch ${state.autoDelete?'on':''}" id="autoDel" aria-label="Alte Monate automatisch löschen"></button></div>
     <div class="section-title">Datensicherung</div>
     <div style="display:flex;gap:8px"><button class="btn secondary" id="exp" style="flex:1">Exportieren</button><button class="btn secondary" id="impJ" style="flex:1">Wiederherstellen</button></div>
     <p class="hint">Alle Daten werden nur lokal in diesem Browser gespeichert.</p>`;
   $('#imp').onclick = pickFile;
   bindMonthList($('#ml'), () => renderMonths(main));
+  $('#autoDel').onclick = () => {
+    state.autoDelete = !state.autoDelete; save();
+    const n = state.autoDelete ? cleanupOldMonths() : 0;
+    render();
+    toast(state.autoDelete ? 'Automatisches Löschen an' + (n ? ` – ${n} alte${n===1?'r Monat':' Monate'} gelöscht` : '') : 'Automatisches Löschen aus');
+  };
   $('#exp').onclick = () => {
     const blob = new Blob([JSON.stringify({months: state.months, favorites: state.favorites, defaultPerson: state.defaultPerson})], {type:'application/json'});
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'dienstplan-backup.json'; a.click();
@@ -677,7 +687,18 @@ function renderMonths(main){
   };
 }
 
+/* Löscht Monate, deren Ende mehr als 6 Monate zurückliegt (z.B. Januar 2027 am 1. August 2027) */
+function isExpired(m){ return new Date() >= new Date(m.year, m.month - 1 + 7, 1); }
+function cleanupOldMonths(){
+  if (!state.autoDelete) return 0;
+  const old = Object.keys(state.months).filter(k => isExpired(state.months[k]));
+  old.forEach(k => delete state.months[k]);
+  if (old.length) save();
+  return old.length;
+}
+
 initPdf();
+cleanupOldMonths();
 render();
 </script>
 <script>if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');</script>

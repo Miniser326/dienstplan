@@ -1,5 +1,5 @@
 // Service Worker: speichert die App für den Offline-Betrieb
-const CACHE = 'dienstplan-20261212213320';
+const CACHE = 'dienstplan-20261212213648';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
