@@ -532,6 +532,95 @@ const MONTH_RE = new RegExp('^(' + MONTHS.join('|') + '|Maerz)\\s+(\\d{4})$', 'i
 const HOURS_RE = /\d+,\d+\s*h/;
 const FREE = new Set(['0','00','']);
 
+/* Liest eine Seite aus Text-Elementen {s,x,y} (y: größer = weiter oben).
+   Zeilenbasiert: Eine Zeile mit Name in der 1. Spalte und Einträgen in den Tagesspalten beginnt eine Person.
+   Die folgende Zeile gehört zur selben Person (Vorname), wenn sie dieselben Einträge wiederholt oder keine hat.
+   Stunden-Zeilen und Zeilen ohne Namen werden ignoriert – egal ob 1, 2, 3 oder 4 Zeilen pro Person. */
+/* Zwei Zeilen gelten als Wiederholung, wenn mind. 80 % der Tage übereinstimmen */
+function similar(a, b){
+  const ks = new Set([...Object.keys(a), ...Object.keys(b)]);
+  if (!ks.size) return false;
+  let same = 0; ks.forEach(k => { if (a[k] === b[k]) same++; });
+  return same / ks.size >= 0.8;
+}
+/* Zählzeile: (fast) jeder Tag enthält eine reine Zahl, und viele davon sind nicht 0
+   – oder alle Zahlen stehen in einem einzigen Textblock ("10 9 9 11 …") */
+function isCountRow(row, nDays){
+  if (Object.values(row.cells).some(raw => /^(\d+\s+){9,}\d+$/.test(raw.trim()))) return true;
+  const vals = Object.values(row.codes);
+  if (vals.length < nDays * 0.7 || !vals.every(v => /^\d+$/.test(v))) return false;
+  return vals.filter(v => +v !== 0).length >= vals.length * 0.3;
+}
+/* Summenzeile = Ende der Personen. Erkannt am Namen (Ist/Soll/Summe/Uhrzeit …)
+   oder daran, dass diese und die nächste Zeile reine Zählzeilen sind. */
+function isSummaryRow(row, next){
+  if (/^LEITUNG\b/i.test(row.label) || /\b(Ist|Soll|Summe|Gesamt|Anzahl|Besetzung)\b/i.test(row.label) || /^\d{1,2}[:.]\d{2}\b/.test(row.label)) return true;
+  if (row.items.some(it => /^(\d+\s+){9,}\d+$/.test(it.s))) return true;
+  return row.numeric && !!next && next.numeric && !similar(row.codes, next.codes);   // nicht bloß die wiederholte 2. Zeile einer Person
+}
+function parsePageItems(items){
+  const out = {year: null, month: null, people: [], stop: false};
+  for (const it of items){
+    const r = /(\d{2})\.(\d{2})\.(\d{4})\s*-\s*\d{2}\.\d{2}\.\d{4}/.exec(it.s);
+    if (r && !out.year){ out.month = +r[2]; out.year = +r[3]; }
+  }
+  // Monat oben links, z.B. "Januar 2027"
+  const labels = items.filter(it => MONTH_RE.test(it.s)).sort((a,b) => b.y - a.y);
+  if (!labels.length) return out;
+  const top = labels[0];
+  if (!out.year){ const r = MONTH_RE.exec(top.s); const name = r[1].toLowerCase().replace('maerz','märz'); out.month = MONTHS.findIndex(n => n.toLowerCase() === name) + 1; out.year = +r[2]; }
+  // Tagesspalten: Zahlen 1..31 in der Zeile des Monatsnamens
+  const dayItems = items.filter(it => /^\d{1,2}$/.test(it.s) && Math.abs(it.y - top.y) < 4 && it.x > top.x + 20).sort((a,b) => a.x - b.x);
+  const dayX = []; dayItems.forEach(it => { const d = +it.s; if (d >= 1 && d <= 31 && dayX[d] === undefined) dayX[d] = it.x; });
+  const days = dayX.map((x,d) => x === undefined ? null : {d, x}).filter(Boolean);
+  if (days.length < 20) return out;
+  const colW = (days[days.length-1].x - days[0].x) / (days.length - 1);
+  const firstColRight = days[0].x - colW * 0.25;
+  const headerBottom = Math.min(...labels.map(l => l.y)) - 2;
+  // Alle Elemente unterhalb des Kopfes in Tabellenzeilen gruppieren
+  const body = items.filter(it => it.y < headerBottom).sort((a,b) => b.y - a.y || a.x - b.x);
+  const rows = [];
+  for (const it of body){
+    const last = rows[rows.length-1];
+    if (last && Math.abs(last.y - it.y) < 2.5) last.items.push(it); else rows.push({y: it.y, items: [it]});
+  }
+  // Zeilen aufbereiten: Name (1. Spalte) und Einträge je Tag
+  for (const row of rows){
+    row.label = row.items.filter(it => it.x < firstColRight).sort((a,b) => a.x - b.x).map(it => it.s).join(' ').trim();
+    const cells = {};
+    row.items.filter(it => it.x >= firstColRight).sort((a,b) => a.x - b.x).forEach(it => {
+      let day = null;
+      for (const c of days) { if (c.x - colW * 0.2 <= it.x) day = c.d; else break; }
+      if (day !== null) cells[day] = (cells[day] ? cells[day] + ' ' : '') + it.s;
+    });
+    row.cells = cells;
+    row.codes = {};
+    for (const [d, raw] of Object.entries(cells)){ if (/;\s*$/.test(raw)) continue; const code = raw.replace(/\s+/g,''); if (code) row.codes[d] = code; }
+    row.numeric = isCountRow(row, days.length);
+  }
+  const labeled = rows.filter(r => r.label);
+  let cur = null;
+  const flush = () => { if (cur) out.people.push({last: cur.last, first: cur.first, shifts: cur.shifts}); cur = null; };
+  for (const row of rows){
+    const label = row.label;
+    // Ende der Personenliste: Statistik-/Summenzeilen (z.B. "LEITUNG Ist")
+    if (label && isSummaryRow(row, labeled[labeled.indexOf(row) + 1])){ out.stop = true; break; }
+    const codes = row.codes;
+    const n = Object.keys(codes).length;
+    if (!label) continue;                                   // Zeilen ohne Namen (z.B. Notizen)
+    if (HOURS_RE.test(label)){ if (cur) cur.closed = true; continue; }   // Arbeitszeit-Zeile
+    const dup = cur && !cur.closed && similar(codes, cur.codes);
+    if (cur && !cur.closed && !cur.first && (n === 0 || dup)){ cur.first = label; continue; }  // Vorname
+    if (n === 0) continue;                                  // sonstige Textzeile ohne Dienste
+    flush();
+    const shifts = {};
+    for (const [d, code] of Object.entries(codes)) if (!FREE.has(code)) shifts[d] = code;
+    cur = {last: label, first: '', codes, shifts, closed: false};
+  }
+  flush();
+  return out;
+}
+
 async function parsePdf(buf){
   const pdf = await pdfjsLib.getDocument({data: buf}).promise;
   let year = null, month = null;
@@ -545,58 +634,14 @@ async function parsePdf(buf){
       const [vx, vy] = vp.convertToViewportPoint(it.transform[4], it.transform[5]);
       return {s: it.str.replace(/\s+/g,' ').trim(), x: vx, y: -vy};
     });
-    // Period from header "01.01.2027-31.01.2027"
-    for (const it of items){
-      const r = /(\d{2})\.(\d{2})\.(\d{4})\s*-\s*\d{2}\.\d{2}\.\d{4}/.exec(it.s);
-      if (r && !year){ month = +r[2]; year = +r[3]; }
+    const res = parsePageItems(items);
+    if (res.year && !year){ year = res.year; month = res.month; }
+    for (const p of res.people){
+      let id = p.last + '|' + p.first; let k = 2; while (seen.has(id)) id = p.last + '|' + p.first + '#' + (k++);
+      seen.add(id);
+      people.push({id, last: p.last, first: p.first, shifts: p.shifts});
     }
-    // Month label in first column (top-left), e.g. "Januar 2027"
-    const labels = items.filter(it => MONTH_RE.test(it.s)).sort((a,b) => b.y - a.y);
-    if (!labels.length) continue;
-    const top = labels[0];
-    if (!year){ const r = MONTH_RE.exec(top.s); const name = r[1].toLowerCase().replace('maerz','märz'); month = MONTHS.findIndex(n => n.toLowerCase() === name) + 1; year = +r[2]; }
-    // Day columns: numbers 1..31 in the same row as the month label
-    const dayItems = items.filter(it => /^\d{1,2}$/.test(it.s) && Math.abs(it.y - top.y) < 4 && it.x > top.x + 20).sort((a,b) => a.x - b.x);
-    const dayX = []; dayItems.forEach(it => { const d = +it.s; if (d >= 1 && d <= 31 && dayX[d] === undefined) dayX[d] = it.x; });
-    const days = dayX.map((x,d) => x === undefined ? null : {d, x}).filter(Boolean);
-    if (days.length < 20) continue;
-    const colW = (days[days.length-1].x - days[0].x) / (days.length - 1);
-    const firstColRight = days[0].x - colW * 0.25;
-    const headerBottom = Math.min(...labels.map(l => l.y)) - 2;
-    // First-column lines (names, hours), grouped by y
-    const colItems = items.filter(it => it.x < firstColRight && it.y < headerBottom).sort((a,b) => b.y - a.y || a.x - b.x);
-    const lines = [];
-    for (const it of colItems){
-      const last = lines[lines.length-1];
-      if (last && Math.abs(last.y - it.y) < 2.5) last.s += ' ' + it.s; else lines.push({y: it.y, s: it.s});
-    }
-    let buf2 = []; let stop = false;
-    for (const ln of lines){
-      if (/^LEITUNG\b/i.test(ln.s)) { stop = true; break; }
-      if (HOURS_RE.test(ln.s)){
-        if (buf2.length){
-          const lastL = buf2.length >= 2 ? buf2[buf2.length-2] : buf2[0];
-          const firstL = buf2.length >= 2 ? buf2[buf2.length-1] : null;
-          const rowGap = firstL ? Math.abs(lastL.y - firstL.y) : colW;
-          const tol = Math.max(2, rowGap * 0.45);
-          // Only the 1st row (the row of the last name) is used
-          const cells = {};
-          items.filter(it => it.x >= firstColRight && Math.abs(it.y - lastL.y) < tol).sort((a,b) => a.x - b.x).forEach(it => {
-            let day = null;
-            for (const c of days) { if (c.x - colW * 0.2 <= it.x) day = c.d; else break; }
-            if (day !== null) cells[day] = (cells[day] ? cells[day] + ' ' : '') + it.s;
-          });
-          const shifts = {};
-          for (const [d, raw] of Object.entries(cells)){ const code = raw.replace(/\s+/g,'').replace(/;$/,''); if (!FREE.has(code)) shifts[d] = code; }
-          const last = lastL.s.trim(), first = firstL ? firstL.s.trim() : '';
-          let id = last + '|' + first; let k = 2; while (seen.has(id)) id = last + '|' + first + '#' + (k++);
-          seen.add(id);
-          people.push({id, last, first, shifts});
-        }
-        buf2 = [];
-      } else buf2.push(ln);
-    }
-    if (stop) break;
+    if (res.stop) break;
   }
   if (!year || !people.length) throw new Error('Kein Dienstplan in der PDF gefunden.');
   return {key: `${year}-${pad(month)}`, year, month, label: `${MONTHS[month-1]} ${year}`, imported: Date.now(), people};
