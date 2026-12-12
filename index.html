@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#0f172a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -155,10 +155,11 @@ details.free summary::-webkit-details-marker{display:none}
 /* Sheet */
 .backdrop{position:fixed;inset:0;background:rgba(2,6,23,.45);z-index:50;opacity:0;pointer-events:none;transition:opacity .2s}
 .backdrop.open{opacity:1;pointer-events:auto}
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:60;max-height:86dvh;display:flex;flex-direction:column;background:var(--bg);
+.sheet{position:fixed;left:0;right:0;bottom:var(--kb,0px);z-index:60;max-height:calc(86dvh - var(--kb,0px));display:flex;flex-direction:column;background:var(--bg);
   border-radius:22px 22px 0 0;transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1);max-width:720px;margin:0 auto;
   padding-bottom:env(safe-area-inset-bottom)}
 .sheet.open{transform:none}
+.sheet.tall{height:calc(86dvh - var(--kb,0px))}
 .sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:8px auto 4px;flex:none}
 .sheet .sh-head{display:flex;align-items:center;justify-content:space-between;padding:6px 16px 8px;flex:none}
 .sheet .sh-head h3{margin:0;font-size:18px}
@@ -427,7 +428,12 @@ async function importFiles(files){
 let toastT;
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3200); }
 function showLoading(on){ let el = $('#loading'); if (on && !el){ el = document.createElement('div'); el.id = 'loading'; el.className = 'loading'; el.innerHTML = '<div class="spinner"></div>'; document.body.appendChild(el); } else if (!on && el) el.remove(); }
-function openSheet(title, html, onMount){ $('#sheetTitle').textContent = title; $('#sheetBody').innerHTML = html; $('#sheet').classList.add('open'); $('#backdrop').classList.add('open'); onMount && onMount($('#sheetBody')); }
+/* Tastatur: Sheet über die Bildschirmtastatur schieben (Fallback, falls der Browser den Inhalt nicht selbst verkleinert) */
+if (window.visualViewport){
+  const kb = () => { const h = Math.max(0, window.innerHeight - visualViewport.height - visualViewport.offsetTop); document.documentElement.style.setProperty('--kb', h > 80 ? h + 'px' : '0px'); };
+  visualViewport.addEventListener('resize', kb); visualViewport.addEventListener('scroll', kb);
+}
+function openSheet(title, html, onMount, tall){ $('#sheetTitle').textContent = title; $('#sheetBody').innerHTML = html; $('#sheet').classList.toggle('tall', !!tall); $('#sheet').classList.add('open'); $('#backdrop').classList.add('open'); onMount && onMount($('#sheetBody')); }
 function closeSheet(){ $('#sheet').classList.remove('open'); $('#backdrop').classList.remove('open'); }
 $('#backdrop').onclick = closeSheet; $('#sheetClose').onclick = closeSheet;
 $('#fileInput').onchange = e => { importFiles([...e.target.files]); e.target.value = ''; };
@@ -484,7 +490,8 @@ function renderPerson(main, m){
     <button class="star-btn ${isDef?'on':''}" id="defStar" aria-label="Als Standard festlegen">${ICON.star}</button>
     <button class="chg-btn" id="chg">Wechseln</button></div>
     <div class="stats"><div class="stat"><b>${workDays}</b><span>Einträge</span></div><div class="stat"><b>${nights}</b><span>Nächte</span></div>
-    ${topGroups.filter(([g]) => g !== 'N').map(([g,n]) => `<div class="stat"><b>${n}</b><span>${/^\d+$/.test(g) ? g + 'er' : esc(g)}</span></div>`).join('')}</div></div>
+    ${topGroups.filter(([g]) => g !== 'N').map(([g,n]) => `<div class="stat"><b>${n}</b><span>${/^\d+$/.test(g) ? g + 'er' : esc(g)}</span></div>`).join('')}</div>
+    <button class="btn secondary block" id="exportCal" style="margin-top:12px">${ICON.cal} In Kalender exportieren</button></div>
     <div class="seg"><button data-mode="cal" class="${state.personMode==='cal'?'active':''}">Kalender</button><button data-mode="list" class="${state.personMode==='list'?'active':''}">Liste</button></div>`;
   const n = daysIn(m);
   if (state.personMode === 'cal'){
@@ -511,6 +518,7 @@ function renderPerson(main, m){
   }
   main.innerHTML = html;
   $('#chg').onclick = openPersonSheet;
+  $('#exportCal').onclick = () => openExportSheet(p);
   $('#defStar').onclick = () => { state.defaultPerson = isDef ? null : p.id; state.viewPerson = p.id; save(); render(); toast(isDef ? 'Standard entfernt' : `${fullName(p)} ist jetzt Standard`); };
   main.querySelectorAll('.seg button').forEach(b => b.onclick = () => { state.personMode = b.dataset.mode; save(); render(); });
   const sw = $('#freeSw'); if (sw) sw.onclick = () => { state.showFree = !state.showFree; save(); render(); };
@@ -537,7 +545,60 @@ function openPersonSheet(){
       const row = e.target.closest('[data-id]');
       if (row){ state.viewPerson = row.dataset.id; state.tab = 'person'; save(); closeSheet(); render(); window.scrollTo(0,0); }
     };
-  });
+  }, true);
+}
+
+/* ================= Kalender-Export (.ics) ================= */
+function hashStr(s){ let h = 5381; for (const ch of s) h = ((h << 5) + h + ch.codePointAt(0)) >>> 0; return h.toString(36); }
+function icsEsc(s){ return String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n'); }
+function ymd(y, m, d){ const t = new Date(y, m-1, d); return `${t.getFullYear()}${pad(t.getMonth()+1)}${pad(t.getDate())}`; }
+function buildIcs(personId, monthKeysToUse, withInternal){
+  const now = new Date(); const stamp = now.toISOString().replace(/[-:]/g,'').replace(/\.\d+Z$/,'Z');
+  let name = ''; let count = 0;
+  const lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Dienstplan-App//DE','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+  const ev = [];
+  for (const k of monthKeysToUse){
+    const m = state.months[k]; const p = personById(m, personId); if (!p) continue;
+    name = fullName(p);
+    for (const [d, c] of Object.entries(p.shifts).sort((a,b) => a[0]-b[0])){
+      if (!withInternal && isInternal(c)) continue;
+      ev.push('BEGIN:VEVENT', `UID:dp-${hashStr(personId)}-${ymd(m.year,m.month,+d)}@dienstplan`, `DTSTAMP:${stamp}`,
+        `DTSTART;VALUE=DATE:${ymd(m.year,m.month,+d)}`, `DTEND;VALUE=DATE:${ymd(m.year,m.month,+d+1)}`,
+        `SUMMARY:${icsEsc(c === 'N' ? 'Nachtdienst (N)' : 'Dienst ' + c)}`, 'TRANSP:TRANSPARENT', 'END:VEVENT');
+      count++;
+    }
+  }
+  lines.push(`X-WR-CALNAME:${icsEsc('Dienste ' + name)}`, ...ev, 'END:VCALENDAR');
+  return {text: lines.join('\r\n') + '\r\n', count, name};
+}
+function openExportSheet(p){
+  const opt = {all: false, internal: true};
+  const draw = body => {
+    const m = monthObj();
+    const keys = opt.all ? monthKeys().filter(k => personById(state.months[k], p.id)) : [state.current];
+    const ics = buildIcs(p.id, keys, opt.internal);
+    body.innerHTML = `<p class="hint">Erstellt eine Kalender-Datei (.ics) mit den Diensten von <b>${esc(fullName(p))}</b> als ganztägige Termine.
+      Wird dieselbe Datei später erneut importiert, werden die Termine aktualisiert statt doppelt angelegt.</p>
+      <div class="seg" style="margin-top:4px"><button data-all="0" class="${!opt.all?'active':''}">${esc(m.label)}</button><button data-all="1" class="${opt.all?'active':''}">Alle Monate (${monthKeys().filter(k => personById(state.months[k], p.id)).length})</button></div>
+      <div class="row" style="margin-bottom:12px"><div class="grow"><b>Interne Kürzel mitexportieren</b><div class="muted">KT, FE, Unt, EF …</div></div>
+        <button class="switch ${opt.internal?'on':''}" id="exInt" aria-label="Interne Kürzel mitexportieren"></button></div>
+      <button class="btn block" id="exShare" ${ics.count?'':'disabled'}>${ICON.cal} Teilen / im Kalender öffnen (${ics.count} Termine)</button>
+      <button class="btn secondary block" id="exDl" style="margin-top:8px" ${ics.count?'':'disabled'}>${ICON.upload.replace('M12 16V4M7 9l5-5 5 5','M12 4v12M7 11l5 5 5-5')} Datei speichern</button>
+      <p class="hint" style="margin-top:14px"><b>Google Kalender:</b> Die Android-App kann .ics-Dateien nicht direkt einlesen. Speichere die Datei und importiere sie am PC auf calendar.google.com → Einstellungen → „Importieren &amp; exportieren“. Danach erscheinen die Dienste auch auf dem Handy. Andere Kalender-Apps (z.B. Samsung Kalender) können die Datei direkt über „Teilen“ öffnen.</p>`;
+    body.querySelectorAll('[data-all]').forEach(b => b.onclick = () => { opt.all = b.dataset.all === '1'; draw(body); });
+    body.querySelector('#exInt').onclick = () => { opt.internal = !opt.internal; draw(body); };
+    const fname = `Dienste_${fullName(p).replace(/[^\p{L}\p{N}]+/gu,'_')}_${opt.all ? 'alle' : m.key}.ics`;
+    const file = () => new File([ics.text], fname, {type: 'text/calendar'});
+    const download = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(file()); a.download = fname; document.body.appendChild(a); a.click(); a.remove(); toast('Kalender-Datei gespeichert'); };
+    body.querySelector('#exDl').onclick = download;
+    body.querySelector('#exShare').onclick = async () => {
+      const f = file();
+      if (navigator.canShare && navigator.canShare({files: [f]})){
+        try { await navigator.share({files: [f], title: fname}); } catch(e){ if (e.name !== 'AbortError') download(); }
+      } else download();
+    };
+  };
+  openSheet('In Kalender exportieren', '', draw);
 }
 
 /* ================= Day view ================= */
