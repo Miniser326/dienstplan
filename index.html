@@ -22,7 +22,7 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-body{min-height:100dvh;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+body{min-height:100dvh;padding-bottom:calc(140px + env(safe-area-inset-bottom))}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
 input{font:inherit;color:inherit}
 .hidden{display:none!important}
@@ -48,6 +48,12 @@ nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-
   backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
 nav.tabs button{flex:1;max-width:200px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px;border-radius:14px;color:var(--muted);font-size:12px;font-weight:600}
 nav.tabs button.active{color:var(--accent);background:var(--accent-soft)}
+.fab{position:fixed;right:16px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:31;display:flex;align-items:center;gap:6px;
+  height:52px;padding:0 18px 0 14px;border-radius:26px;background:var(--accent);color:var(--accent-text);font-weight:700;font-size:15px;
+  box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.fab svg{width:24px;height:24px;stroke-width:2.6}
+.fab:active{transform:scale(.96)}
+.row.def{outline:2px solid var(--accent);outline-offset:-2px}
 
 /* Person header */
 .person-head{display:flex;align-items:center;gap:12px}
@@ -221,8 +227,9 @@ ol.steps li{margin-bottom:8px}
 <nav class="tabs">
   <button data-tab="person" class="active"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Person</button>
   <button data-tab="day"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Tag</button>
-  <button data-tab="months"><svg viewBox="0 0 24 24"><path d="M4 4h16v6H4zM4 14h16v6H4z"/></svg>Monate</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>Einstellungen</button>
 </nav>
+<button class="fab hidden" id="fab" aria-label="Dienstplan-PDF hinzufügen"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>PDF</button>
 
 <div class="backdrop" id="backdrop"></div>
 <div class="sheet" id="sheet"><div class="grab"></div><div class="sh-head"><h3 id="sheetTitle"></h3><button class="icon-btn" id="sheetClose" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="sh-body" id="sheetBody"></div></div>
@@ -484,7 +491,7 @@ const state = Object.assign({
   autoDelete: true      // Monate automatisch löschen, wenn sie älter als 6 Monate sind
 }, load());
 function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } }
-function save(){ const s = Object.assign({}, state); delete s.query; localStorage.setItem(KEY, JSON.stringify(s)); }
+function save(){ const s = Object.assign({}, state); delete s.query; delete s.personOverview; delete s.overviewQuery; localStorage.setItem(KEY, JSON.stringify(s)); }
 
 /* ================= Helpers ================= */
 const MONTHS = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
@@ -500,7 +507,9 @@ const ICON = {
   trash:'<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
   x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   cal:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>',
+  plus:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
 };
+if (state.tab === 'months') state.tab = 'settings';   // alte Version hatte den Tab "Monate"
 function today(){ const d = new Date(); return {y:d.getFullYear(), m:d.getMonth()+1, d:d.getDate()}; }
 function monthObj(){ return state.months[state.current] || null; }
 function monthKeys(){ return Object.keys(state.months).sort(); }
@@ -711,7 +720,16 @@ $('#backdrop').onclick = closeSheet; $('#sheetClose').onclick = closeSheet;
 $('#fileInput').onchange = e => { importFiles([...e.target.files]); e.target.value = ''; };
 function pickFile(){ $('#fileInput').click(); }
 
-document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => { state.tab = b.dataset.tab; save(); render(); window.scrollTo(0,0); });
+document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => {
+  const t = b.dataset.tab;
+  if (t === 'person' && state.tab === 'person'){
+    // Zweiter Tipp auf "Person": Übersicht aller Kollegen ↔ zurück zum eigenen Plan
+    if (state.personOverview){ state.personOverview = false; if (state.defaultPerson) state.viewPerson = state.defaultPerson; }
+    else state.personOverview = true;
+  } else if (t === 'person') state.personOverview = false;
+  state.tab = t; save(); render(); window.scrollTo(0,0);
+});
+$('#fab').onclick = pickFile;
 $('#monthBtn').onclick = () => openMonthSheet();
 $('#prevMonth').onclick = () => stepMonth(-1);
 $('#nextMonth').onclick = () => stepMonth(1);
@@ -726,9 +744,11 @@ function render(){
   $('#prevMonth').disabled = i <= 0; $('#nextMonth').disabled = i < 0 || i >= ks.length-1;
   document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
   const main = $('#main');
-  if (state.tab === 'months') return renderMonths(main);
+  $('#fab').classList.toggle('hidden', !m);
+  if (state.tab === 'settings') return renderSettings(main);
   if (!m) return renderEmpty(main);
   if (state.tab === 'day') return renderDay(main, m);
+  if (state.personOverview) return renderPeopleOverview(main, m);
   return renderPerson(main, m);
 }
 function pickDefaultMonth(ks){ if (!ks.length) return null; const t = today(); const k = `${t.y}-${pad(t.m)}`; return ks.includes(k) ? k : ks[ks.length-1]; }
@@ -740,7 +760,7 @@ const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.p
 const isAndroid = () => /Android/i.test(navigator.userAgent);
 const isHosted = () => location.protocol === 'https:' || location.hostname === 'localhost';
 function canInstall(){ return !isStandalone() && isHosted() && (!!deferredPrompt || isIOS() || isAndroid()); }
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; if (state.tab === 'months' || !monthObj()) render(); });
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; if (state.tab === 'settings' || !monthObj()) render(); });
 window.addEventListener('appinstalled', () => { deferredPrompt = null; toast('App installiert – du findest sie jetzt auf dem Startbildschirm'); render(); });
 async function doInstall(){
   if (deferredPrompt){ deferredPrompt.prompt(); try { await deferredPrompt.userChoice; } catch(e){} deferredPrompt = null; render(); }
@@ -833,6 +853,34 @@ function renderPerson(main, m){
   main.querySelectorAll('.seg button').forEach(b => b.onclick = () => { state.personMode = b.dataset.mode; save(); render(); });
   const sw = $('#freeSw'); if (sw) sw.onclick = () => { state.showFree = !state.showFree; save(); render(); };
   main.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { state.day = +b.dataset.day; state.tab = 'day'; state.selected = []; state.query = ''; save(); render(); window.scrollTo(0,0); });
+}
+
+/* ================= Übersicht aller Kollegen (2. Tipp auf "Person") ================= */
+function renderPeopleOverview(main, m){
+  const people = [...m.people].sort((a,b) => (b.id === state.defaultPerson) - (a.id === state.defaultPerson) || a.last.localeCompare(b.last, 'de'));
+  const today = new Date();
+  const td = (today.getFullYear() === m.year && today.getMonth()+1 === m.month) ? today.getDate() : null;
+  main.innerHTML = `<div class="section-title" style="display:flex;justify-content:space-between"><span>Alle Kollegen (${people.length})</span>${td ? `<span>Heute, ${td}.</span>` : ''}</div>
+    <div class="search" style="margin-bottom:10px">${ICON.search}<input id="oq" placeholder="Name suchen…" autocomplete="off" value="${esc(state.overviewQuery || '')}"></div>
+    <div class="list" id="olist"></div>`;
+  const draw = () => {
+    const q = (state.overviewQuery || '').trim().toLowerCase();
+    const list = people.filter(p => !q || fullName(p).toLowerCase().includes(q) || (p.last + ' ' + p.first).toLowerCase().includes(q));
+    $('#olist').innerHTML = list.map(p => {
+      const isDef = p.id === state.defaultPerson;
+      const c = td ? p.shifts[td] : null;
+      return `<button class="row ${isDef?'def':''}" data-id="${esc(p.id)}" style="text-align:left">
+        <div class="mini-avatar">${esc(initials(p))}</div>
+        <div class="grow"><b>${esc(p.last)}</b> ${esc(p.first)}${isDef ? '<div class="muted">Standard-Person</div>' : ''}</div>
+        ${td ? (c ? pill(c, true) : '<span class="free">frei</span>') : ''}${isDef ? `<span class="star-btn on" style="width:28px;height:28px">${ICON.star}</span>` : ''}</button>`;
+    }).join('') || '<p class="hint">Keine Treffer</p>';
+  };
+  draw();
+  $('#oq').oninput = e => { state.overviewQuery = e.target.value; draw(); };
+  $('#olist').onclick = e => {
+    const row = e.target.closest('[data-id]'); if (!row) return;
+    state.viewPerson = row.dataset.id; state.personOverview = false; state.overviewQuery = ''; save(); render(); window.scrollTo(0,0);
+  };
 }
 
 function openPersonSheet(){
@@ -1024,24 +1072,23 @@ function bindMonthList(root, after){
     const del = e.target.closest('[data-del]');
     if (del){ const k = del.dataset.del; if (confirm(`${state.months[k].label} löschen?`)){ delete state.months[k]; if (state.current === k) state.current = null; save(); after(); render(); } return; }
     const row = e.target.closest('[data-key]');
-    if (row){ state.current = row.dataset.key; state.day = null; if (state.tab === 'months') state.tab = 'person'; save(); closeSheet(); render(); }
+    if (row){ state.current = row.dataset.key; state.day = null; if (state.tab === 'settings') state.tab = 'person'; save(); closeSheet(); render(); }
   };
 }
 function openMonthSheet(){
   const draw = body => {
-    body.innerHTML = `${monthListHtml() || '<p class="hint">Noch keine Monate importiert.</p>'}<button class="btn block" id="impS" style="margin-top:8px">${ICON.upload} PDF importieren</button>`;
+    body.innerHTML = `${monthListHtml() || '<p class="hint">Noch keine Monate importiert.</p>'}<button class="btn block" id="impS" style="margin-top:8px">${ICON.plus} Dienstplan-PDF hinzufügen</button>`;
     body.querySelector('#impS').onclick = pickFile;
     bindMonthList(body, () => draw(body));
   };
   openSheet('Monat wählen', '', draw);
 }
-function renderMonths(main){
-  main.innerHTML = `${canInstall() ? '<div style="margin-top:12px">' + installCardHtml() + '</div>' : ''}<div class="section-title">Importierte Monate</div><div id="ml">${monthListHtml() || '<p class="hint">Noch keine Monate importiert.</p>'}</div>
-    <button class="btn block" id="imp" style="margin-top:10px">${ICON.upload} Dienstplan-PDF importieren</button>
-    <p class="hint">Du kannst mehrere PDFs auf einmal auswählen. Ein erneuter Import desselben Monats ersetzt die alte Version.</p>
-    <div class="section-title">Einstellungen</div>
+function renderSettings(main){
+  main.innerHTML = `${canInstall() ? '<div style="margin-top:12px">' + installCardHtml() + '</div>' : ''}
+    <div class="section-title">Speicherung</div>
     <div class="row"><div class="grow"><b>Alte Monate automatisch löschen</b><div class="muted">Monate werden 6 Monate nach ihrem Ende gelöscht</div></div>
       <button class="switch ${state.autoDelete?'on':''}" id="autoDel" aria-label="Alte Monate automatisch löschen"></button></div>
+    <p class="hint">Monate wechseln oder einzeln löschen: oben auf den Monatsnamen tippen.</p>
     <div class="section-title">Datensicherung</div>
     <div style="display:flex;gap:8px"><button class="btn secondary" id="exp" style="flex:1">Exportieren</button><button class="btn secondary" id="impJ" style="flex:1">Wiederherstellen</button></div>
     <p class="hint">Alle Daten werden nur lokal in diesem Browser gespeichert.</p>
@@ -1055,8 +1102,6 @@ function renderMonths(main){
   main.querySelectorAll('[data-legal]').forEach(b => b.onclick = () => openLegal(b.dataset.legal));
   main.querySelectorAll('[data-install]').forEach(b => b.onclick = doInstall);
   $('#shareApp').onclick = openShareApp;
-  $('#imp').onclick = pickFile;
-  bindMonthList($('#ml'), () => renderMonths(main));
   $('#autoDel').onclick = () => {
     state.autoDelete = !state.autoDelete; save();
     const n = state.autoDelete ? cleanupOldMonths() : 0;
@@ -1108,7 +1153,7 @@ function privacyHtml(){ return `
   <p>Die App liest deine Dienstplan-PDF ausschließlich <b>lokal auf deinem Gerät</b> aus. Die PDF und ihre Inhalte (z.B. Namen und Dienste) werden <b>weder an uns noch an Dritte übertragen</b>. Es gibt kein Benutzerkonto, keine Werbung und keine Analyse- oder Tracking-Werkzeuge.</p>
   <h4>3. Speicherung auf deinem Gerät</h4>
   <p>Die ausgelesenen Dienstpläne, deine Favoriten, die Standard-Person und deine Einstellungen werden im lokalen Speicher der App bzw. des Browsers auf deinem Gerät abgelegt. Die PDF-Datei selbst wird nicht gespeichert. Diese Speicherung ist für die von dir gewünschte Funktion unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG); es wird keine Einwilligung eingeholt und kein Cookie-Banner angezeigt.</p>
-  <p><b>Löschung:</b> Monate werden 6 Monate nach ihrem Ende automatisch gelöscht (abschaltbar unter „Monate“ → „Einstellungen“). Du kannst Monate jederzeit einzeln löschen. Alle Daten werden entfernt, wenn du die App deinstallierst oder die Website-Daten im Browser löschst.</p>
+  <p><b>Löschung:</b> Monate werden 6 Monate nach ihrem Ende automatisch gelöscht (abschaltbar unter „Einstellungen“). Du kannst Monate jederzeit einzeln löschen (oben auf den Monatsnamen tippen). Alle Daten werden entfernt, wenn du die App deinstallierst oder die Website-Daten im Browser löschst.</p>
   <h4>4. Bereitstellung der App</h4>
   <p>Die App wird über GitHub Pages (GitHub, Inc., USA) bereitgestellt. Beim Laden und bei Aktualisierungen der App verarbeitet GitHub technisch notwendige Verbindungsdaten wie IP-Adresse, Zeitpunkt des Abrufs und Browser-Informationen (Server-Logfiles). Rechtsgrundlage ist unser berechtigtes Interesse an einer sicheren und funktionsfähigen Bereitstellung (Art. 6 Abs. 1 lit. f DSGVO). Dabei kann eine Übermittlung in die USA stattfinden; diese stützt sich auf <mark class="ph">[bitte prüfen: EU-US Data Privacy Framework / Standardvertragsklauseln]</mark>. Deine Dienstplan-Daten sind davon nicht betroffen. Weitere Informationen: Datenschutzerklärung von GitHub.</p>
   <p>Wird die App über einen App-Store (Google Play, Apple App Store) installiert, verarbeitet der jeweilige Store-Betreiber Daten nach seinen eigenen Datenschutzbestimmungen.</p>
