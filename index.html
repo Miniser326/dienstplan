@@ -54,6 +54,14 @@ nav.tabs button.active{color:var(--accent);background:var(--accent-soft)}
 .fab svg{width:24px;height:24px;stroke-width:2.6}
 .fab:active{transform:scale(.96)}
 .row.def{outline:2px solid var(--accent);outline-offset:-2px}
+.back-btn{display:inline-flex;align-items:center;gap:2px;margin:6px 0 8px -6px;padding:6px 10px 6px 4px;border-radius:10px;color:var(--accent);font-weight:600}
+.back-btn:active{background:var(--surface2)}
+.back-btn svg{width:20px;height:20px}
+.cal.cal{grid-template-columns:repeat(7,minmax(0,1fr))}
+.cal.daycal .day{aspect-ratio:auto;min-height:66px;gap:2px;min-width:0}
+.cal.daycal .pill{max-width:100%;overflow:hidden}
+.daycal .day .cnt{display:flex;align-items:center;gap:1px;font-size:10px;color:var(--muted);line-height:1}
+.daycal .day .cnt svg{width:10px;height:10px}
 .err-box{background:var(--surface2);border-radius:14px;padding:12px 14px;margin-bottom:10px;border-left:4px solid #ef4444}
 .err-head{display:flex;align-items:center;gap:8px;font-size:16px}
 .err-head svg{color:#ef4444;flex:none}
@@ -710,7 +718,7 @@ async function importFiles(files){
   }
   showLoading(false);
   if (last){ state.current = last; state.day = null; if (!state.defaultPerson && !state.viewPerson) state.tab = 'person'; }
-  save(); closeSheet(); render();
+  closeSheet(); save(); render(); replaceView();
   if (msgs.length) toast(msgs.join(' · '));
   if (errors.length){ setTimeout(() => showImportErrors(errors, msgs.length), msgs.length ? 600 : 0); return; }
   // Erster Import: direkt fragen, wer man selbst ist
@@ -729,7 +737,7 @@ function showImportErrors(errors, okCount){
 /* PDFs, die über "Teilen → Dienstplan" (Android) an die App geschickt wurden */
 async function consumeShared(){
   if (!new URLSearchParams(location.search).has('shared')) return;
-  history.replaceState(null, '', location.pathname);
+  history.replaceState(viewSnap(), '', location.pathname);
   if (!('caches' in window)) return;
   const c = await caches.open('dienstplan-share');
   const files = [];
@@ -751,26 +759,63 @@ if (window.visualViewport){
   const kb = () => { const h = Math.max(0, window.innerHeight - visualViewport.height - visualViewport.offsetTop); document.documentElement.style.setProperty('--kb', h > 80 ? h + 'px' : '0px'); };
   visualViewport.addEventListener('resize', kb); visualViewport.addEventListener('scroll', kb);
 }
-function openSheet(title, html, onMount, tall){ $('#sheetTitle').textContent = title; $('#sheetBody').innerHTML = html; $('#sheet').classList.toggle('tall', !!tall); $('#sheet').classList.add('open'); $('#backdrop').classList.add('open'); onMount && onMount($('#sheetBody')); }
-function closeSheet(){ $('#sheet').classList.remove('open'); $('#backdrop').classList.remove('open'); }
+/* ================= Zurück-Navigation (Android-Zurück, Wischgeste, Browser-Zurück) =================
+   Jede Ansicht (Tab, Tag, Kollegen-Übersicht, Person) ist ein Eintrag im Verlauf.
+   Offene Fenster (Sheets) bekommen ebenfalls einen Eintrag, damit "Zurück" sie schließt. */
+let sheetBackPending = false, pushAfterBack = false, navPrev = null;   // navPrev: Ansicht, zu der "Zurück" führt
+function viewSnap(){ return {dp: 1, tab: state.tab, day: state.tab === 'day' ? state.day : null, ov: !!state.personOverview, vp: state.viewPerson || null, cur: state.current}; }
+function go(mutate){            // neue Ansicht öffnen (mit Zurück-Möglichkeit)
+  const prev = viewSnap(); navPrev = prev;
+  mutate(); save(); render(); window.scrollTo(0,0);
+  const snap = viewSnap(); snap.prev = prev;
+  if (sheetBackPending) pushAfterBack = snap; else history.pushState(snap, '');
+}
+function replaceView(){ if (!sheetBackPending){ const s = viewSnap(); if (history.state && history.state.prev) s.prev = history.state.prev; history.replaceState(s, ''); } }
+function goBack(){ if (navPrev) history.back(); else go(() => { state.day = null; }); }
+window.addEventListener('popstate', e => {
+  if (sheetBackPending){       // Fenster wurde per Code geschlossen – nur Verlauf nachziehen
+    sheetBackPending = false;
+    if (pushAfterBack){ history.pushState(pushAfterBack, ''); pushAfterBack = false; } else replaceView();
+    return;
+  }
+  if ($('#sheet').classList.contains('open')){ closeSheetUI(); if (!(e.state && e.state.sheet)) { /* Fenster zu, Ansicht bleibt */ } return; }
+  const s = e.state; if (!s || !s.dp) return;
+  navPrev = s.prev || null;
+  state.tab = s.tab; state.day = s.day; state.personOverview = s.ov; if (s.vp) state.viewPerson = s.vp;
+  if (s.cur && state.months[s.cur]) state.current = s.cur;
+  save(); render(); window.scrollTo(0,0);
+});
+function openSheet(title, html, onMount, tall){
+  const wasOpen = $('#sheet').classList.contains('open');
+  $('#sheetTitle').textContent = title; $('#sheetBody').innerHTML = html; $('#sheet').classList.toggle('tall', !!tall); $('#sheet').classList.add('open'); $('#backdrop').classList.add('open');
+  if (!wasOpen && !sheetBackPending) history.pushState(Object.assign({}, history.state, {sheet: 1}), '');
+  onMount && onMount($('#sheetBody'));
+}
+function closeSheetUI(){ $('#sheet').classList.remove('open'); $('#backdrop').classList.remove('open'); }
+function closeSheet(){
+  if (!$('#sheet').classList.contains('open')) return;
+  closeSheetUI();
+  if (history.state && history.state.sheet){ sheetBackPending = true; history.back(); }
+}
 $('#backdrop').onclick = closeSheet; $('#sheetClose').onclick = closeSheet;
 $('#fileInput').onchange = e => { importFiles([...e.target.files]); e.target.value = ''; };
 function pickFile(){ $('#fileInput').click(); }
 
-document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => {
+document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => go(() => {
   const t = b.dataset.tab;
   if (t === 'person' && state.tab === 'person'){
     // Zweiter Tipp auf "Person": Übersicht aller Kollegen ↔ zurück zum eigenen Plan
     if (state.personOverview){ state.personOverview = false; if (state.defaultPerson) state.viewPerson = state.defaultPerson; }
     else state.personOverview = true;
   } else if (t === 'person') state.personOverview = false;
-  state.tab = t; save(); render(); window.scrollTo(0,0);
-});
+  if (t === 'day') state.day = null;   // "Tag" zeigt zuerst die Monatsübersicht
+  state.tab = t;
+}));
 $('#fab').onclick = pickFile;
 $('#monthBtn').onclick = () => openMonthSheet();
 $('#prevMonth').onclick = () => stepMonth(-1);
 $('#nextMonth').onclick = () => stepMonth(1);
-function stepMonth(dir){ const ks = monthKeys(); const i = ks.indexOf(state.current); const n = ks[i+dir]; if (n){ state.current = n; state.day = null; save(); render(); } }
+function stepMonth(dir){ const ks = monthKeys(); const i = ks.indexOf(state.current); const n = ks[i+dir]; if (n){ state.current = n; if (state.tab !== 'day') state.day = null; else if (state.day && state.day > daysIn(state.months[n])) state.day = daysIn(state.months[n]); save(); render(); replaceView(); } }
 
 function render(){
   const ks = monthKeys();
@@ -889,7 +934,7 @@ function renderPerson(main, m){
   $('#defStar').onclick = () => { state.defaultPerson = isDef ? null : p.id; state.viewPerson = p.id; save(); render(); toast(isDef ? 'Standard entfernt' : `${fullName(p)} ist jetzt Standard`); };
   main.querySelectorAll('.seg button').forEach(b => b.onclick = () => { state.personMode = b.dataset.mode; save(); render(); });
   const sw = $('#freeSw'); if (sw) sw.onclick = () => { state.showFree = !state.showFree; save(); render(); };
-  main.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { state.day = +b.dataset.day; state.tab = 'day'; state.selected = []; state.query = ''; save(); render(); window.scrollTo(0,0); });
+  main.querySelectorAll('[data-day]').forEach(b => b.onclick = () => go(() => { state.day = +b.dataset.day; state.tab = 'day'; state.selected = []; state.query = ''; }));
 }
 
 /* ================= Übersicht aller Kollegen (2. Tipp auf "Person") ================= */
@@ -916,7 +961,7 @@ function renderPeopleOverview(main, m){
   $('#oq').oninput = e => { state.overviewQuery = e.target.value; draw(); };
   $('#olist').onclick = e => {
     const row = e.target.closest('[data-id]'); if (!row) return;
-    state.viewPerson = row.dataset.id; state.personOverview = false; state.overviewQuery = ''; save(); render(); window.scrollTo(0,0);
+    go(() => { state.viewPerson = row.dataset.id; state.personOverview = false; state.overviewQuery = ''; });
   };
 }
 
@@ -940,9 +985,9 @@ function openPersonSheet(){
       if (st){ const id = st.dataset.star; state.defaultPerson = state.defaultPerson === id ? null : id; if (state.defaultPerson) state.viewPerson = id; save(); draw(); render(); return; }
       const row = e.target.closest('[data-id]');
       if (row){
-        state.viewPerson = row.dataset.id; state.tab = 'person';
-        if (onboarding){ state.defaultPerson = row.dataset.id; }
-        save(); closeSheet(); render(); window.scrollTo(0,0);
+        closeSheet();
+        if (onboarding){ state.defaultPerson = state.viewPerson = row.dataset.id; state.tab = 'person'; state.personOverview = false; save(); render(); replaceView(); }
+        else go(() => { state.viewPerson = row.dataset.id; state.tab = 'person'; state.personOverview = false; });
         if (onboarding){ const p = personById(m, row.dataset.id); toast(`Hallo ${p.first || p.last}! Das ist dein Plan.`); }
       }
     };
@@ -1003,12 +1048,32 @@ function openExportSheet(p){
 }
 
 /* ================= Day view ================= */
+/* Monatsübersicht: Tag antippen → Tagesansicht */
+function renderDayCalendar(main, m){
+  const n = daysIn(m);
+  const me = personById(m, state.defaultPerson);
+  let html = `<div class="section-title" style="margin-top:8px">Tag auswählen</div>
+    <p class="hint" style="margin:0 4px 10px">Tippe auf einen Tag, um zu sehen, wer welchen Dienst hat.${me ? ' Farbig: dein eigener Dienst.' : ''}</p>
+    <div class="cal daycal">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(w => `<div class="wd">${w}</div>`).join('')}`;
+  const lead = (dow(m,1) + 6) % 7;
+  for (let i = 0; i < lead; i++) html += '<div class="day empty"></div>';
+  for (let d = 1; d <= n; d++){
+    const w = dow(m,d); const c = me && me.shifts[d];
+    const cnt = m.people.filter(p => p.shifts[d] && !isInternal(p.shifts[d])).length;
+    html += `<button class="day ${w===0||w===6?'we':''} ${isToday(m,d)?'today':''}" data-d="${d}"><span class="num">${d}</span>${me ? (c ? pill(c) : '<span class="free">frei</span>') : ''}<span class="cnt">${cnt}<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span></button>`;
+  }
+  html += '</div>';
+  main.innerHTML = html;
+  main.querySelector('.daycal').onclick = e => { const b = e.target.closest('[data-d]'); if (b) go(() => { state.day = +b.dataset.d; state.selected = []; state.query = ''; }); };
+}
+
 function renderDay(main, m){
   const n = daysIn(m);
-  if (!state.day || state.day > n){ state.day = isToday(m, today().d) ? today().d : 1; }
+  if (!state.day) return renderDayCalendar(main, m);
+  if (state.day > n) state.day = n;
   const d = state.day;
   const me = personById(m, state.defaultPerson);
-  let html = `<div class="datestrip" id="strip">`;
+  let html = `<button class="back-btn" id="dayBack"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>${navPrev && navPrev.tab === 'person' ? 'Zurück' : 'Monatsübersicht'}</button><div class="datestrip" id="strip">`;
   for (let i = 1; i <= n; i++){
     const w = dow(m,i);
     html += `<button class="dchip ${i===d?'active':''} ${w===0||w===6?'we':''} ${isToday(m,i)?'today':''}" data-d="${i}"><span>${WD[w]}</span><b>${i}</b><i class="mine ${me&&me.shifts[i]?'has':''}"></i></button>`;
@@ -1023,7 +1088,8 @@ function renderDay(main, m){
   main.innerHTML = html;
   const strip = $('#strip');
   const act = strip.querySelector('.active'); if (act) strip.scrollLeft = act.offsetLeft - strip.clientWidth/2 + act.clientWidth/2;
-  strip.onclick = e => { const b = e.target.closest('[data-d]'); if (b){ state.day = +b.dataset.d; save(); const sl = strip.scrollLeft; renderDay(main, m); $('#strip').scrollLeft = sl; } };
+  strip.onclick = e => { const b = e.target.closest('[data-d]'); if (b){ state.day = +b.dataset.d; save(); const sl = strip.scrollLeft; renderDay(main, m); $('#strip').scrollLeft = sl; replaceView(); } };
+  $('#dayBack').onclick = goBack;
   const dq = $('#dq');
   dq.oninput = () => { state.query = dq.value; if (dq.value) state.selected = []; drawChips(m); drawResults(m); const f = $('#favQ'); f.classList.toggle('hidden', !normQ(dq.value)); f.classList.toggle('on', state.favorites.includes(normQ(dq.value))); };
   $('#favQ').onclick = () => { toggleFav(normQ(state.query)); $('#favQ').classList.toggle('on', state.favorites.includes(normQ(state.query))); drawChips(m); };
@@ -1079,7 +1145,7 @@ function drawResults(m){
     if (free.length) html += `<details class="free"><summary>Frei (${free.length}) ▾</summary><div class="people">${free.map(p => personRow(p)).join('')}</div></details>`;
   }
   const el = $('#results'); el.innerHTML = html;
-  el.onclick = e => { const r = e.target.closest('[data-pid]'); if (r){ state.viewPerson = r.dataset.pid; state.tab = 'person'; save(); render(); window.scrollTo(0,0); } };
+  el.onclick = e => { const r = e.target.closest('[data-pid]'); if (r) go(() => { state.viewPerson = r.dataset.pid; state.tab = 'person'; state.personOverview = false; }); };
 }
 function personRow(p){ const me = p.id === state.defaultPerson; return `<div class="person ${me?'me':''}" data-pid="${esc(p.id)}"><div class="mini-avatar">${esc(initials(p))}</div><div class="grow"><b>${esc(p.last)}</b> ${esc(p.first)}</div>${me?'<span class="badge">Ich</span>':''}</div>`; }
 
@@ -1109,7 +1175,7 @@ function bindMonthList(root, after){
     const del = e.target.closest('[data-del]');
     if (del){ const k = del.dataset.del; if (confirm(`${state.months[k].label} löschen?`)){ delete state.months[k]; if (state.current === k) state.current = null; save(); after(); render(); } return; }
     const row = e.target.closest('[data-key]');
-    if (row){ state.current = row.dataset.key; state.day = null; if (state.tab === 'settings') state.tab = 'person'; save(); closeSheet(); render(); }
+    if (row){ closeSheet(); state.current = row.dataset.key; if (state.tab !== 'day') state.day = null; else if (state.day && state.day > daysIn(state.months[state.current])) state.day = daysIn(state.months[state.current]); if (state.tab === 'settings') state.tab = 'person'; save(); render(); replaceView(); }
   };
 }
 function openMonthSheet(){
@@ -1230,7 +1296,9 @@ function cleanupOldMonths(){
 
 initPdf();
 cleanupOldMonths();
+state.day = null;   // "Tag" startet immer mit der Monatsübersicht
 render();
+history.replaceState(viewSnap(), '', location.pathname + location.search);
 consumeShared();
 </script>
 <script>if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');</script>
