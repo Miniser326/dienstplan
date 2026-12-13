@@ -1,5 +1,5 @@
 // Service Worker: speichert die App für den Offline-Betrieb und nimmt geteilte PDFs an
-const CACHE = 'dienstplan-20261213164200';
+const CACHE = 'dienstplan-20261213164835';
 const SHARE_CACHE = 'dienstplan-share';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
