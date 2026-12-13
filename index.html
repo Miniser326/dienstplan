@@ -128,6 +128,8 @@ nav.tabs button.active{color:var(--accent);background:var(--accent-soft)}
 .row.today{outline:2px solid var(--accent)}
 .row.past{opacity:.55}
 .toggle-line{display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:13px;color:var(--muted);margin:0 4px 8px}
+.gtag{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;background:#dfdf00;color:#3a3a00;font-size:11px;font-weight:800;vertical-align:middle;margin-left:6px}
+.toggle-line .gtag{margin:0 2px 0 0}
 .switch{position:relative;width:40px;height:24px;border-radius:12px;background:var(--line);transition:.2s;flex:none}
 .switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .switch.on{background:var(--accent)}
@@ -687,7 +689,8 @@ function parsePageItems(items){
   }
   const labeled = rows.filter(r => r.label);
   let cur = null;
-  const flush = () => { if (cur) out.people.push({last: cur.last, first: cur.first, shifts: cur.shifts}); cur = null; };
+  const flush = () => { if (cur) out.people.push({last: cur.last, first: cur.first, shifts: cur.shifts, gipser: cur.gipser}); cur = null; };
+  const yellowLabel = row => row.items.some(it => it.x < firstColRight && isYellow(it.bg));
   for (const row of rows){
     const label = row.label;
     // Ende der Personenliste: Statistik-/Summenzeilen (z.B. "LEITUNG Ist")
@@ -697,12 +700,12 @@ function parsePageItems(items){
     if (!label) continue;                                   // Zeilen ohne Namen (z.B. Notizen)
     if (HOURS_RE.test(label)){ if (cur) cur.closed = true; continue; }   // Arbeitszeit-Zeile
     const dup = cur && !cur.closed && similarWork(codes, cur.codes);
-    if (cur && !cur.closed && !cur.first && (n === 0 || dup)){ cur.first = label; continue; }  // Vorname
+    if (cur && !cur.closed && !cur.first && (n === 0 || dup)){ cur.first = label; if (yellowLabel(row)) cur.gipser = true; continue; }  // Vorname
     if (n === 0) continue;                                  // sonstige Textzeile ohne Dienste
     flush();
     const shifts = {};
     for (const [d, code] of Object.entries(codes)) if (!FREE.has(code)) shifts[d] = code;
-    cur = {last: label, first: '', codes, shifts, closed: false};
+    cur = {last: label, first: '', codes, shifts, closed: false, gipser: yellowLabel(row)};
   }
   flush();
   return out;
@@ -720,6 +723,44 @@ const IMPORT_ERRORS = {
   unknown:   ['Unbekannter Fehler', 'Beim Lesen der PDF ist etwas schiefgelaufen.', 'App schließen, neu öffnen und nochmal versuchen.'],
 };
 
+/* Hintergrundfarben: gefüllte Rechtecke einer Seite (in Ansichts-Koordinaten) aus der Zeichenliste der PDF.
+   Gelb hinterlegter Name = Gipser. */
+const isYellow = c => !!c && c[0] > 190 && c[1] > 190 && c[2] < 90;
+async function pageFills(page, vp){
+  const OPS = pdfjsLib.OPS, rects = [];
+  let ol; try { ol = await page.getOperatorList(); } catch(e){ return rects; }
+  const mul = (a, b) => [a[0]*b[0]+a[2]*b[1], a[1]*b[0]+a[3]*b[1], a[0]*b[2]+a[2]*b[3], a[1]*b[2]+a[3]*b[3], a[0]*b[4]+a[2]*b[5]+a[4], a[1]*b[4]+a[3]*b[5]+a[5]];
+  let ctm = [1,0,0,1,0,0], fill = [0,0,0], pending = []; const stack = [];
+  for (let i = 0; i < ol.fnArray.length; i++){
+    const f = ol.fnArray[i], a = ol.argsArray[i];
+    if (f === OPS.save) stack.push([ctm, fill]);
+    else if (f === OPS.restore){ const s = stack.pop(); if (s) [ctm, fill] = s; }
+    else if (f === OPS.transform) ctm = mul(ctm, a);
+    else if (f === OPS.setFillRGBColor) fill = [a[0], a[1], a[2]];
+    else if (f === OPS.setFillGray) fill = [a[0]*255, a[0]*255, a[0]*255];
+    else if (f === OPS.constructPath){
+      pending = []; let k = 0;
+      for (const op of a[0]){
+        if (op === OPS.rectangle){ pending.push(a[1].slice(k, k+4)); k += 4; }
+        else if (op === OPS.moveTo || op === OPS.lineTo) k += 2;
+        else if (op === OPS.curveTo) k += 6;
+        else if (op === OPS.curveTo2 || op === OPS.curveTo3) k += 4;
+      }
+    }
+    else if (f === OPS.fill || f === OPS.eoFill){
+      for (const [x, y, w, h] of pending){
+        if (Math.abs(w) < 2 || Math.abs(h) < 2) continue;
+        const pts = [[x,y],[x+w,y+h]].map(([px,py]) => vp.convertToViewportPoint(ctm[0]*px+ctm[2]*py+ctm[4], ctm[1]*px+ctm[3]*py+ctm[5]));
+        rects.push({x0: Math.min(pts[0][0], pts[1][0]), x1: Math.max(pts[0][0], pts[1][0]), y0: Math.min(pts[0][1], pts[1][1]), y1: Math.max(pts[0][1], pts[1][1]), c: fill});
+      }
+      pending = [];
+    }
+    else if (f === OPS.stroke || f === OPS.endPath) pending = [];
+  }
+  return rects;
+}
+const bgAt = (rects, x, y) => { for (let i = rects.length - 1; i >= 0; i--){ const r = rects[i]; if (r.x0 <= x && x <= r.x1 && r.y0 <= y && y <= r.y1) return r.c; } return null; };
+
 async function parsePdf(buf){
   const head = String.fromCharCode(...buf.slice(0, 1024));
   if (!head.includes('%PDF')) throw new ImportError('notpdf');
@@ -733,9 +774,10 @@ async function parsePdf(buf){
     const tc = await page.getTextContent();
     // Convert to visual coordinates (pages may be rotated). y is negated so that "larger y = higher up".
     const vp = page.getViewport({scale: 1});
+    const fills = await pageFills(page, vp);
     const items = tc.items.filter(it => it.str && it.str.trim()).map(it => {
       const [vx, vy] = vp.convertToViewportPoint(it.transform[4], it.transform[5]);
-      return {s: it.str.replace(/\s+/g,' ').trim(), x: vx, y: -vy};
+      return {s: it.str.replace(/\s+/g,' ').trim(), x: vx, y: -vy, bg: vx < 80 ? bgAt(fills, vx + 2, vy - 3) : null};
     });
     textItems += items.length;
     const res = parsePageItems(items);
@@ -743,7 +785,7 @@ async function parsePdf(buf){
     // Seitenumbruch mitten in einer Person: Nachname unten auf der einen Seite, Vorname (mit denselben Diensten) oben auf der nächsten
     const prev = raw[raw.length-1], firstHere = res.people[0];
     if (prev && !prev.first && firstHere && !firstHere.first && similarShifts(prev.shifts, firstHere.shifts)){
-      prev.first = firstHere.last; res.people.shift();
+      prev.first = firstHere.last; prev.gipser = prev.gipser || firstHere.gipser; res.people.shift();
     }
     raw.push(...res.people);
     if (res.stop) break;
@@ -751,7 +793,7 @@ async function parsePdf(buf){
   for (const p of raw){
     let id = p.last + '|' + p.first; let k = 2; while (seen.has(id)) id = p.last + '|' + p.first + '#' + (k++);
     seen.add(id);
-    people.push({id, last: p.last, first: p.first, shifts: p.shifts});
+    people.push(Object.assign({id, last: p.last, first: p.first, shifts: p.shifts}, p.gipser ? {gipser: true} : {}));
   }
   if (!textItems) throw new ImportError('notext');
   if (!year) throw new ImportError('nomonth');
@@ -954,7 +996,7 @@ function renderPerson(main, m){
   const topGroups = Object.entries(counts).sort((a,b) => sortCodes(a[0], b[0]));
   let html = `<div class="card"><div class="person-head">
     <div class="avatar">${esc(initials(p))}</div>
-    <div class="grow"><div class="name">${esc(fullName(p))}</div><div class="sub">${isDef ? 'Standard-Person' : 'Kollege/Kollegin'}</div></div>
+    <div class="grow"><div class="name">${esc(fullName(p))}</div><div class="sub">${isDef ? 'Standard-Person' : 'Kollege/Kollegin'}${p.gipser ? ' · Gipser' : ''}</div></div>
     <button class="star-btn ${isDef?'on':''}" id="defStar" aria-label="Als Standard festlegen">${ICON.star}</button>
     <button class="chg-btn" id="chg">Wechseln</button></div>
     <div class="stats"><div class="stat"><b>${workDays}</b><span>Einträge</span></div><div class="stat"><b>${nights}</b><span>Nächte</span></div>
@@ -1204,6 +1246,7 @@ function renderDay(main, m){
   <div class="search">${ICON.search}<input id="dq" placeholder="Dienst filtern, z.B. 6, 13I, N" value="${esc(state.query)}" autocomplete="off" autocapitalize="characters">
     <button class="star-btn ${state.favorites.includes(normQ(state.query))?'on':''} ${normQ(state.query)?'':'hidden'}" id="favQ" aria-label="Als Favorit speichern">${ICON.star}</button></div>
   <div class="chips" id="chips"></div>
+  ${m.people.some(p => p.gipser) ? `<div class="toggle-line"><span><span class="gtag">G</span> Nur Gipser anzeigen</span><button class="switch ${state.onlyGipser?'on':''}" id="gipSw" aria-label="Nur Gipser anzeigen"></button></div>` : ''}
   <div id="results"></div>`;
   main.innerHTML = html;
   const strip = $('#strip');
@@ -1211,6 +1254,7 @@ function renderDay(main, m){
   strip.onclick = e => { const b = e.target.closest('[data-d]'); if (b){ state.day = +b.dataset.d; save(); const sl = strip.scrollLeft; renderDay(main, m); $('#strip').scrollLeft = sl; replaceView(); } };
   $('#dayBack').onclick = goBack;
   const em = $('#editMe'); if (em) em.onclick = () => openEditSheet(m, me, d);
+  const gs = $('#gipSw'); if (gs) gs.onclick = () => { state.onlyGipser = !state.onlyGipser; save(); gs.classList.toggle('on', state.onlyGipser); drawResults(m); };
   const dq = $('#dq');
   dq.oninput = () => { state.query = dq.value; if (dq.value) state.selected = []; drawChips(m); drawResults(m); const f = $('#favQ'); f.classList.toggle('hidden', !normQ(dq.value)); f.classList.toggle('on', state.favorites.includes(normQ(dq.value))); };
   $('#favQ').onclick = () => { toggleFav(normQ(state.query)); $('#favQ').classList.toggle('on', state.favorites.includes(normQ(state.query))); drawChips(m); };
@@ -1252,14 +1296,16 @@ function drawResults(m){
   const d = state.day;
   const qs = normQ(state.query) ? [state.query] : state.selected;
   const wantFree = qs.some(isFreeQ), codeQs = qs.filter(q => !isFreeQ(q));
-  const working = m.people.filter(p => p.shifts[d]);
+  const gOnly = state.onlyGipser && m.people.some(p => p.gipser);
+  const pool = gOnly ? m.people.filter(p => p.gipser) : m.people;
+  const working = pool.filter(p => p.shifts[d]);
   const hit = !qs.length ? working : working.filter(p => codeQs.some(q => matches(p.shifts[d], q)));
   const byCode = {};
   hit.forEach(p => (byCode[p.shifts[d]] = byCode[p.shifts[d]] || []).push(p));
   const codes = Object.keys(byCode).sort(sortCodes);
   let html = '';
-  const freeList = m.people.filter(p => !p.shifts[d]).sort((a,b) => a.last.localeCompare(b.last,'de'));
-  if (!codes.length && !(wantFree && freeList.length)) html = `<div class="empty-state" style="padding:30px 10px"><p>Niemand mit ${qs.length ? '„' + esc(qs.map(chipLabel).join(', ')) + '“' : 'Dienst'} an diesem Tag.</p></div>`;
+  const freeList = pool.filter(p => !p.shifts[d]).sort((a,b) => a.last.localeCompare(b.last,'de'));
+  if (!codes.length && !(wantFree && freeList.length)) html = `<div class="empty-state" style="padding:30px 10px"><p>Niemand mit ${qs.length ? '„' + esc(qs.map(chipLabel).join(', ')) + '“' : 'Dienst'}${gOnly ? ' (nur Gipser)' : ''} an diesem Tag.</p></div>`;
   for (const c of codes){
     const list = byCode[c].sort((a,b) => a.last.localeCompare(b.last,'de'));
     html += `<div class="group"><div class="group-head">${pill(c, true)}<b>${c === 'N' ? 'Nachtdienst' : ''}</b>${timeText(c) ? `<span class="time">${timeText(c)}</span>` : ''}<span class="cnt">${list.length} ${list.length===1?'Person':'Personen'}</span></div>
@@ -1275,7 +1321,7 @@ function drawResults(m){
   el.onclick = e => { const r = e.target.closest('[data-pid]'); if (r) go(() => { state.viewPerson = r.dataset.pid; state.tab = 'person'; state.personOverview = false; }); };
 }
 function personRow(p){ const me = p.id === state.defaultPerson; const m = monthObj(); const ed = m && state.day && isEdited(m, p, state.day);
-  return `<div class="person ${me?'me':''}" data-pid="${esc(p.id)}"><div class="mini-avatar">${esc(initials(p))}</div><div class="grow"><b>${esc(p.last)}</b> ${esc(p.first)}${ed ? `<span class="edit-tag">geändert · Plan: ${esc(p.base[state.day] || 'frei')}</span>` : ''}</div>${me?'<span class="badge">Ich</span>':''}</div>`; }
+  return `<div class="person ${me?'me':''}" data-pid="${esc(p.id)}"><div class="mini-avatar">${esc(initials(p))}</div><div class="grow"><b>${esc(p.last)}</b> ${esc(p.first)}${p.gipser ? '<span class="gtag" title="Gipser">G</span>' : ''}${ed ? `<span class="edit-tag">geändert · Plan: ${esc(p.base[state.day] || 'frei')}</span>` : ''}</div>${me?'<span class="badge">Ich</span>':''}</div>`; }
 
 function openFavSheet(m){
   const codes = allCodes(m);
