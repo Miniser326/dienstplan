@@ -179,6 +179,7 @@ details.free summary::-webkit-details-marker{display:none}
 .empty-state h2{color:var(--text);margin:0 0 6px;font-size:20px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 18px;border-radius:14px;background:var(--accent);color:var(--accent-text);font-weight:700}
 .btn.secondary{background:var(--surface2);color:var(--text)}
+.btn.danger{background:transparent;color:var(--danger);box-shadow:inset 0 0 0 1.5px var(--danger)}
 .btn.block{width:100%}
 
 /* Sheet */
@@ -1321,6 +1322,24 @@ function openMonthSheet(){
   };
   openSheet('Monat wählen', '', draw);
 }
+/* Werkseinstellungen: alle gespeicherten Daten löschen und neu starten */
+function wipeAllData(){
+  const n = monthKeys().length, e = editCount();
+  openSheet('Alle Daten löschen?', `<p>Das löscht auf diesem Handy:</p>
+    <ul class="steps" style="margin:6px 0 12px 18px;padding:0">
+      <li>${n} importierte${n === 1 ? 'n Monat' : ' Monate'}</li><li>deine Standard-Person und Favoriten</li>
+      ${e ? `<li>${e} eigene Änderung${e === 1 ? '' : 'en'} (getauschte Dienste)</li>` : ''}<li>alle Einstellungen</li></ul>
+    <p class="hint" style="margin-top:0">Das kann nicht rückgängig gemacht werden. Tipp: Vorher unter „Datensicherung → Exportieren“ eine Sicherung machen.</p>
+    <button class="btn danger block" id="wipeYes">${ICON.trash} Ja, alles löschen</button>
+    <button class="btn secondary block" id="wipeNo" style="margin-top:8px">Abbrechen</button>`, body => {
+    body.querySelector('#wipeNo').onclick = closeSheet;
+    body.querySelector('#wipeYes').onclick = async () => {
+      localStorage.removeItem(KEY);
+      try { if ('caches' in window) await caches.delete('dienstplan-share'); } catch(e){}
+      location.replace(location.pathname);   // frischer Start mit Willkommensbildschirm
+    };
+  });
+}
 function renderSettings(main){
   main.innerHTML = `${canInstall() ? '<div style="margin-top:12px">' + installCardHtml() + '</div>' : ''}
     <div class="section-title">Speicherung</div>
@@ -1332,6 +1351,8 @@ function renderSettings(main){
     <div class="section-title">Datensicherung</div>
     <div style="display:flex;gap:8px"><button class="btn secondary" id="exp" style="flex:1">Exportieren</button><button class="btn secondary" id="impJ" style="flex:1">Wiederherstellen</button></div>
     <p class="hint">Alle Daten werden nur lokal in diesem Browser gespeichert.</p>
+    <button class="btn danger block" id="wipeAll" style="margin-top:4px">${ICON.trash} Alle Daten löschen</button>
+    <p class="hint">Setzt die App auf den Auslieferungszustand zurück: alle Monate, deine Person, Favoriten, eigene Änderungen und Einstellungen werden gelöscht.</p>
     <div class="section-title">Kollegen</div>
     <button class="row" id="shareApp" style="text-align:left;width:100%"><div class="grow"><b>App weitergeben</b><div class="muted">QR-Code, Link und Anleitung für Kolleginnen und Kollegen</div></div><span class="muted">›</span></button>
     <div class="section-title">Rechtliches</div>
@@ -1342,6 +1363,7 @@ function renderSettings(main){
   main.querySelectorAll('[data-legal]').forEach(b => b.onclick = () => openLegal(b.dataset.legal));
   main.querySelectorAll('[data-install]').forEach(b => b.onclick = doInstall);
   $('#shareApp').onclick = openShareApp;
+  $('#wipeAll').onclick = wipeAllData;
   const re = $('#resetEdits'); if (re) re.onclick = () => { if (!confirm(`Alle ${editCount()} eigenen Änderungen löschen? Es gilt dann wieder der Dienstplan aus der PDF.`)) return; state.edits = {}; Object.values(state.months).forEach(applyEdits); save(); render(); toast('Eigene Änderungen zurückgesetzt'); };
   $('#autoDel').onclick = () => {
     state.autoDelete = !state.autoDelete; save();
