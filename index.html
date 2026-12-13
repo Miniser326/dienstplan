@@ -490,14 +490,6 @@ ol.steps li{margin-bottom:8px}
 </script>
 <script>
 "use strict";
-/* ================= Anbieter-Angaben (für Impressum & Datenschutz) – HIER AUSFÜLLEN ================= */
-const ANBIETER = {
-  name:    '',   // Vor- und Nachname
-  strasse: '',   // Straße und Hausnummer
-  ort:     '',   // PLZ und Ort
-  email:   '',   // E-Mail-Adresse
-  stand:   'Dezember 2026'
-};
 /* ================= Storage ================= */
 const KEY = 'dienstplan.v1';
 const state = Object.assign({
@@ -1355,10 +1347,8 @@ function renderSettings(main){
     <p class="hint">Setzt die App auf den Auslieferungszustand zurück: alle Monate, deine Person, Favoriten, eigene Änderungen und Einstellungen werden gelöscht.</p>
     <div class="section-title">Kollegen</div>
     <button class="row" id="shareApp" style="text-align:left;width:100%"><div class="grow"><b>App weitergeben</b><div class="muted">QR-Code, Link und Anleitung für Kolleginnen und Kollegen</div></div><span class="muted">›</span></button>
-    <div class="section-title">Rechtliches</div>
-    <div class="list"><button class="row" data-legal="privacy" style="text-align:left"><div class="grow"><b>Datenschutz</b></div><span class="muted">›</span></button>
-      <button class="row" data-legal="imprint" style="text-align:left"><div class="grow"><b>Impressum</b></div><span class="muted">›</span></button>
-      <button class="row" data-legal="licenses" style="text-align:left"><div class="grow"><b>Lizenzen</b><div class="muted">Verwendete Open-Source-Software</div></div><span class="muted">›</span></button></div>
+    <div class="section-title">Über die App</div>
+    <div class="list"><button class="row" data-legal="licenses" style="text-align:left"><div class="grow"><b>Lizenzen</b><div class="muted">Verwendete Open-Source-Software</div></div><span class="muted">›</span></button></div>
     <p class="hint">Ohne Gewähr – maßgeblich ist immer der offizielle Dienstplan.</p>`;
   main.querySelectorAll('[data-legal]').forEach(b => b.onclick = () => openLegal(b.dataset.legal));
   main.querySelectorAll('[data-install]').forEach(b => b.onclick = doInstall);
@@ -1407,29 +1397,7 @@ function openShareApp(){
   });
 }
 
-/* ================= Rechtliches ================= */
-function anb(k, label){ return ANBIETER[k] ? esc(ANBIETER[k]) : `<mark class="ph">[${label}]</mark>`; }
-function anbieterBlock(){ return `${anb('name','Vor- und Nachname')}<br>${anb('strasse','Straße und Hausnummer')}<br>${anb('ort','PLZ und Ort')}<br>E-Mail: ${anb('email','E-Mail-Adresse')}`; }
-function privacyHtml(){ return `
-  <h4>1. Verantwortlicher</h4><p>${anbieterBlock()}</p>
-  <h4>2. Das Wichtigste in Kürze</h4>
-  <p>Die App liest deine Dienstplan-PDF ausschließlich <b>lokal auf deinem Gerät</b> aus. Die PDF und ihre Inhalte (z.B. Namen und Dienste) werden <b>weder an uns noch an Dritte übertragen</b>. Es gibt kein Benutzerkonto, keine Werbung und keine Analyse- oder Tracking-Werkzeuge.</p>
-  <h4>3. Speicherung auf deinem Gerät</h4>
-  <p>Die ausgelesenen Dienstpläne, deine Favoriten, die Standard-Person und deine Einstellungen werden im lokalen Speicher der App bzw. des Browsers auf deinem Gerät abgelegt. Die PDF-Datei selbst wird nicht gespeichert. Diese Speicherung ist für die von dir gewünschte Funktion unbedingt erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG); es wird keine Einwilligung eingeholt und kein Cookie-Banner angezeigt.</p>
-  <p><b>Löschung:</b> Monate werden 6 Monate nach ihrem Ende automatisch gelöscht (abschaltbar unter „Einstellungen“). Du kannst Monate jederzeit einzeln löschen (oben auf den Monatsnamen tippen). Alle Daten werden entfernt, wenn du die App deinstallierst oder die Website-Daten im Browser löschst.</p>
-  <h4>4. Bereitstellung der App</h4>
-  <p>Die App wird über GitHub Pages (GitHub, Inc., USA) bereitgestellt. Beim Laden und bei Aktualisierungen der App verarbeitet GitHub technisch notwendige Verbindungsdaten wie IP-Adresse, Zeitpunkt des Abrufs und Browser-Informationen (Server-Logfiles). Rechtsgrundlage ist unser berechtigtes Interesse an einer sicheren und funktionsfähigen Bereitstellung (Art. 6 Abs. 1 lit. f DSGVO). Dabei kann eine Übermittlung in die USA stattfinden; diese stützt sich auf <mark class="ph">[bitte prüfen: EU-US Data Privacy Framework / Standardvertragsklauseln]</mark>. Deine Dienstplan-Daten sind davon nicht betroffen. Weitere Informationen: Datenschutzerklärung von GitHub.</p>
-  <p>Wird die App über einen App-Store (Google Play, Apple App Store) installiert, verarbeitet der jeweilige Store-Betreiber Daten nach seinen eigenen Datenschutzbestimmungen.</p>
-  <h4>5. Kalender-Export, Teilen und Datensicherung</h4>
-  <p>Kalender-Dateien (.ics) und Sicherungsdateien werden nur auf deinen Wunsch und ausschließlich auf deinem Gerät erzeugt. Wohin du sie speicherst oder mit welcher App du sie teilst, entscheidest du selbst; dafür gelten die Bestimmungen der gewählten App bzw. des gewählten Dienstes.</p>
-  <h4>6. Hinweis zu Daten deiner Kolleginnen und Kollegen</h4>
-  <p>Dienstpläne enthalten personenbezogene Daten anderer Personen. Nutze die App nur, wenn dein Arbeitgeber dir erlaubt, den Dienstplan auf deinem privaten Gerät zu speichern, und gib die Daten nicht an Unbefugte weiter.</p>
-  <h4>7. Deine Rechte</h4>
-  <p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch (Art. 15–21 DSGVO) sowie das Recht auf Beschwerde bei einer Datenschutz-Aufsichtsbehörde (Art. 77 DSGVO). Da wir keine Daten aus deinem Dienstplan erhalten, können wir dazu keine Auskunft geben – diese Daten verwaltest du vollständig selbst in der App.</p>
-  <p class="muted">Stand: ${esc(ANBIETER.stand)}</p>`; }
-function imprintHtml(){ return `
-  <h4>Angaben gemäß § 5 DDG</h4><p>${anbieterBlock()}</p>
-  <h4>Haftungshinweis</h4><p>Die App dient nur der übersichtlicheren Darstellung. Für die Richtigkeit der ausgelesenen Dienste wird keine Gewähr übernommen – maßgeblich ist immer der offizielle Dienstplan des Arbeitgebers.</p>`; }
+/* ================= Lizenzen ================= */
 async function licensesHtml(){
   const el = document.getElementById('pdfjslicense');
   let txt = el ? el.textContent.trim() : '';
@@ -1439,9 +1407,7 @@ async function licensesHtml(){
   <details><summary class="muted">Lizenztext anzeigen</summary><pre class="lic">${esc(txt || 'Apache License 2.0 – https://www.apache.org/licenses/LICENSE-2.0')}</pre></details>`;
 }
 async function openLegal(kind){
-  const titles = {privacy:'Datenschutz', imprint:'Impressum', licenses:'Lizenzen'};
-  const html = kind === 'privacy' ? privacyHtml() : kind === 'imprint' ? imprintHtml() : await licensesHtml();
-  openSheet(titles[kind], `<div class="legal">${html}</div>`, null, true);
+  openSheet('Lizenzen', `<div class="legal">${await licensesHtml()}</div>`, null, true);
 }
 
 /* Löscht Monate, deren Ende mehr als 6 Monate zurückliegt (z.B. Januar 2027 am 1. August 2027) */
