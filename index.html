@@ -1119,7 +1119,7 @@ $('#nextMonth').onclick = () => stepMonth(1);
 (function calSwipe(){
   let sx = 0, sy = 0, cal = null, lock = null;
   document.addEventListener('touchstart', e => {
-    cal = document.documentElement.classList.contains('sheet-open') || e.touches.length > 1 ? null : e.target.closest('.cal');
+    cal = document.documentElement.classList.contains('sheet-open') || e.touches.length > 1 ? null : (e.target.closest('.cal') || (state.tab === 'swap' && !e.target.closest('.chips:not(.wrap), .switch, input') ? e.target.closest('main') : null));
     if (!cal) return;
     sx = e.touches[0].clientX; sy = e.touches[0].clientY; lock = null;
   }, {passive: true});
@@ -1140,7 +1140,8 @@ $('#nextMonth').onclick = () => stepMonth(1);
     const ks = monthKeys(), i = ks.indexOf(state.current), dir = dx < 0 ? 1 : -1;
     if (lock === 'x' && Math.abs(dx) > 60 && ks[i + dir]){
       stepMonth(dir);
-      const n = document.querySelector('.cal');
+      c.style.transition = ''; c.style.transform = ''; c.style.opacity = '';
+      const n = c.matches('.cal') ? document.querySelector('.cal') : c;
       if (n && n.animate) n.animate([{transform: `translateX(${dir * 60}px)`, opacity: 0}, {transform: 'none', opacity: 1}], {duration: 220, easing: 'ease-out'});
     } else {
       c.style.transition = 'transform .2s ease, opacity .2s ease'; c.style.transform = ''; c.style.opacity = '';
@@ -1529,6 +1530,7 @@ function renderSwap(main, m){
     </div>
     <div id="swRes"></div>`;
   $('#swDays') && ($('#swDays').onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; state.swapDay = +b.dataset.d; save(); renderSwap(main, m); });
+  scrollHint($('#swDays'), 'Weitere eigene Dienste zeigen');
   $('#swWant').onclick = e => {
     const b = e.target.closest('[data-w]'); if (!b) return; const w = b.dataset.w;
     state.swapWant = !w ? [] : want.includes(w) ? want.filter(x => x !== w) : want.concat(w);
@@ -1770,7 +1772,7 @@ function renderDay(main, m){
       : '<p class="hint" style="margin:6px 0 0">Niemand überschneidet sich mit deinem Dienst.</p>'}</details>` : '')(me && workingWithMe(m, me, d))}
   <div class="search">${ICON.search}<input id="dq" placeholder="Dienst filtern, z.B. 6, 13I, N" value="${esc(state.query)}" autocomplete="off" autocapitalize="characters">
     <button class="star-btn ${state.favorites.includes(normQ(state.query))?'on':''} ${normQ(state.query)?'':'hidden'}" id="favQ" aria-label="Als Favorit speichern">${ICON.star}</button></div>
-  <div class="chips-wrap" id="chipsWrap"><div class="chips" id="chips"></div><button class="chips-more" id="chipsMore" aria-label="Weitere Dienste zeigen"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button></div>
+  <div class="chips" id="chips"></div>
   ${m.people.some(p => p.gipser) ? `<div class="toggle-line"><span><span class="gtag">G</span> Nur Gipser anzeigen</span><button class="switch ${state.onlyGipser?'on':''}" id="gipSw" aria-label="Nur Gipser anzeigen"></button></div>` : ''}
   <div id="results"></div>`;
   main.innerHTML = html;
@@ -1799,24 +1801,28 @@ function toggleFav(k){
   if (i >= 0){ state.favorites.splice(i,1); toast(`${chipLabel(k)} aus Favoriten entfernt`); } else { state.favorites.push(k); state.favorites.sort(sortCodes); toast(`${chipLabel(k)} als Favorit gespeichert`); }
   save();
 }
-/* Filterleiste: Ausblenden am Rand + Pfeil, solange noch Dienste daneben liegen */
-let chipsHinted = false;
-function chipsEdges(){
-  const el = $('#chips'), w = $('#chipsWrap'); if (!el || !w) return;
-  w.classList.toggle('more-r', el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
-  w.classList.toggle('more-l', el.scrollLeft > 4);
-}
-function setupChipsHint(){
-  const el = $('#chips'); if (!el) return;
-  el.onscroll = chipsEdges;
-  $('#chipsMore').onclick = () => el.scrollBy({left: el.clientWidth * 0.7, behavior: 'smooth'});
-  chipsEdges();
+/* Wischbare Leisten (Filter, eigene Dienste im Tausch): Ausblenden am Rand + Pfeil, solange noch etwas daneben liegt */
+const hinted = new Set();
+function scrollHint(el, label){
+  if (!el) return;
+  let w = el.parentElement;
+  if (!w.classList.contains('chips-wrap')){
+    w = document.createElement('div'); w.className = 'chips-wrap'; el.before(w); w.append(el);
+    w.insertAdjacentHTML('beforeend', `<button class="chips-more" aria-label="${label}"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>`);
+  }
+  const edges = () => { w.classList.toggle('more-r', el.scrollLeft + el.clientWidth < el.scrollWidth - 4); w.classList.toggle('more-l', el.scrollLeft > 4); };
+  el.onscroll = edges;
+  w.querySelector('.chips-more').onclick = () => el.scrollBy({left: el.clientWidth * 0.7, behavior: 'smooth'});
+  // gewählten Eintrag sichtbar machen
+  const a = el.querySelector('.chip.active[data-d]'); if (a) el.scrollLeft = Math.max(0, a.offsetLeft - el.offsetLeft - el.clientWidth / 2 + a.offsetWidth / 2);
+  edges();
   // Beim ersten Mal kurz anstupsen, damit man sieht, dass die Leiste wischbar ist
-  if (!chipsHinted && el.scrollWidth > el.clientWidth + 4){
-    chipsHinted = true;
+  if (!hinted.has(el.id) && el.scrollLeft < 4 && el.scrollWidth > el.clientWidth + 4){
+    hinted.add(el.id);
     setTimeout(() => { el.scrollTo({left: 56, behavior: 'smooth'}); setTimeout(() => el.scrollTo({left: 0, behavior: 'smooth'}), 450); }, 500);
   }
 }
+const setupChipsHint = () => scrollHint($('#chips'), 'Weitere Dienste zeigen');
 function drawChips(m){
   const el = $('#chips');
   const favs = state.favorites;
@@ -2039,6 +2045,6 @@ render();
 history.replaceState(viewSnap(), '', location.pathname + location.search);
 consumeShared();
 </script>
-<script>window.APP_VERSION='20261217213019';if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');</script>
+<script>window.APP_VERSION='20261217213854';if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');</script>
 </body>
 </html>
