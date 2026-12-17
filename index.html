@@ -106,11 +106,11 @@ nav.tabs .tl{text-align:center;line-height:1.15;hyphens:manual;overflow-wrap:nor
 .star-btn.on svg{fill:currentColor}
 .chg-btn{padding:8px 12px;border-radius:10px;background:var(--surface2);font-weight:600;font-size:13px}
 
-.stats{display:flex;gap:8px;margin-top:12px;overflow-x:auto;scrollbar-width:none}
-.stats::-webkit-scrollbar{display:none}
-.stat{background:var(--surface2);border-radius:12px;padding:8px 12px;flex:none}
+.stats{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:6px;margin-top:12px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:center;cursor:pointer}
+.stat{background:var(--surface2);border-radius:12px;padding:8px 4px;min-width:0}
 .stat b{display:block;font-size:18px}
-.stat span{font-size:12px;color:var(--muted)}
+.stat span{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stats-more{grid-column:1/-1;text-align:right;font-size:12.5px;font-weight:600;color:var(--accent);padding:2px 2px 0}
 
 .seg{display:flex;background:var(--surface2);border-radius:12px;padding:3px;margin:16px 0 10px}
 .seg button{flex:1;padding:7px;border-radius:9px;font-weight:600;font-size:14px;color:var(--muted)}
@@ -151,6 +151,7 @@ nav.tabs .tl{text-align:center;line-height:1.15;hyphens:manual;overflow-wrap:nor
 .retline{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
 .rd{font-size:11px;padding:2px 7px;border-radius:8px;background:var(--line);color:var(--text);font-weight:600}
 .rd.more{color:var(--muted)}
+.rd-lbl{flex-basis:100%;font-size:11.5px;color:var(--muted);font-weight:600}
 .swapbox{background:var(--surface);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow);display:grid;gap:8px}
 .swline{display:flex;align-items:center;gap:8px}.swline>span:first-child{min-width:70px;font-weight:600}
 .swline .arrow{color:var(--muted)}
@@ -188,9 +189,8 @@ nav.tabs .tl{text-align:center;line-height:1.15;hyphens:manual;overflow-wrap:nor
 .restcard svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--warn);stroke-width:2;stroke-linecap:round;margin-top:1px}
 .restcard>div>b{display:block;font-size:14px;margin-bottom:2px}
 /* Statistik */
-button.stats{width:100%;text-align:left;font:inherit;color:inherit;padding:0;background:none;border:0}
+button.stats{width:100%;text-align:center;font:inherit;color:inherit;padding:0;background:none;border:0}
 .stat.hl{background:var(--accent-soft)}.stat.hl b{color:var(--accent)}
-.stat.more{display:flex;align-items:center;color:var(--accent);font-weight:600;font-size:13px;background:none}
 .statgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .sbox{background:var(--surface);box-shadow:var(--shadow);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
 .sbox.big{grid-column:1/-1}
@@ -277,9 +277,13 @@ button.stats{width:100%;text-align:left;font:inherit;color:inherit;padding:0;bac
 .person.me{background:var(--accent-soft)}
 .badge{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--accent);color:var(--accent-text)}
 .mini-avatar{width:30px;height:30px;border-radius:50%;background:var(--surface2);display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--muted);flex:none}
-details.free{margin-top:14px}
-details.free summary{list-style:none;cursor:pointer;color:var(--muted);font-weight:600;font-size:14px;padding:6px 4px}
-details.free summary::-webkit-details-marker{display:none}
+details.fold{margin-top:14px;background:var(--surface);box-shadow:var(--shadow);border-radius:14px;overflow:hidden}
+details.fold summary{display:flex;align-items:center;gap:8px;padding:12px 14px;cursor:pointer;list-style:none;font-weight:600}
+details.fold summary::-webkit-details-marker{display:none}
+details.fold summary .cnt{margin-left:auto;color:var(--muted);font-size:13px;font-weight:500}
+details.fold summary::after{content:"▾";color:var(--muted)}details.fold[open] summary::after{content:"▴"}
+details.fold .people{box-shadow:none;border-radius:0;border-top:1px solid var(--line)}
+.person .ptag{margin-left:auto;flex:none}
 
 .empty-state{text-align:center;padding:48px 20px;color:var(--muted)}
 .empty-state .big{width:64px;height:64px;margin:0 auto 14px;border-radius:20px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center}
@@ -339,8 +343,8 @@ ol.steps li{margin-bottom:8px}
 .legal mark.ph{background:#fde68a;color:#78350f;border-radius:4px;padding:0 4px}
 .legal pre.lic{white-space:pre-wrap;font-size:11px;background:var(--surface);padding:10px;border-radius:10px;overflow-x:auto}
 .legal details summary{cursor:pointer;padding:6px 0}
-.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;
-  background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;z-index:80;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(var(--nav-h, 88px) + 80px);transform:translateX(-50%) translateY(20px);opacity:0;
+  background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;z-index:80;transition:.25s;pointer-events:none;width:max-content;max-width:calc(100vw - 40px);box-sizing:border-box;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
 .loading{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:rgba(2,6,23,.4)}
 .spinner{width:44px;height:44px;border-radius:50%;border:4px solid rgba(255,255,255,.3);border-top-color:#fff;animation:spin .8s linear infinite}
@@ -394,20 +398,25 @@ ol.steps li{margin-bottom:8px}
 @keyframes d2f{0%,8%{opacity:0;left:80%;top:84px}14%{opacity:1;left:80%;top:84px}22%{left:78%;opacity:1}44%{left:22%;opacity:1}52%,100%{opacity:0;left:22%;top:84px}}
 /* 3 Dienst ändern */
 .d3-cell{animation-name:d3cell}
-@keyframes d3cell{0%,10%{box-shadow:none}13%,55%{box-shadow:0 0 0 2px var(--accent)}60%,100%{box-shadow:none}}
+@keyframes d3cell{0%,16%{box-shadow:none}18%,55%{box-shadow:0 0 0 2px var(--accent)}60%,100%{box-shadow:none}}
+.d3-btn{position:absolute;top:8px;right:10px;width:76px;height:22px;border-radius:8px;display:grid;place-items:center;font-size:10px;font-weight:800;animation-name:d3btn}
+@keyframes d3btn{0%,7%{background:var(--surface);color:var(--text)}9%,92%{background:var(--accent);color:var(--accent-text)}96%,100%{background:var(--surface);color:var(--text)}}
+.d3-cal .dm-c{animation-name:d3edit}
+.d3-cal .d3-cell{animation-name:d3edit,d3cell}
+@keyframes d3edit{0%,8%{outline:1px dashed transparent}11%,92%{outline:1px dashed var(--muted)}96%,100%{outline:1px dashed transparent}}
 .d3-old,.d3-new{position:absolute}
 .d3-old{animation-name:d3old}.d3-new,.d3-dot{animation-name:d3new}
 @keyframes d3old{0%,58%{opacity:1}62%,94%{opacity:0}100%{opacity:1}}
 @keyframes d3new{0%,58%{opacity:0}62%,94%{opacity:1}100%{opacity:0}}
 .d3-dot{position:absolute;top:2px;right:2px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
-.d3-sheet{position:absolute;left:0;right:0;bottom:0;height:62px;padding:10px 12px;box-sizing:border-box;background:var(--surface);border-radius:14px 14px 0 0;box-shadow:0 -4px 16px rgba(0,0,0,.18);animation-name:d3sheet}
-@keyframes d3sheet{0%,16%{transform:translateY(105%)}26%,48%{transform:none}56%,100%{transform:translateY(105%)}}
+.d3-sheet{position:absolute;z-index:2;left:0;right:0;bottom:0;height:62px;padding:10px 12px;box-sizing:border-box;background:var(--surface);border-radius:14px 14px 0 0;box-shadow:0 -4px 16px rgba(0,0,0,.18);animation-name:d3sheet}
+@keyframes d3sheet{0%,20%{transform:translateY(105%)}28%,50%{transform:none}57%,100%{transform:translateY(105%)}}
 .d3-chips{display:flex;gap:5px;margin-top:10px}
 .d3-chips .dm-chip{width:34px;padding:0;background:var(--surface2)}
 .d3-chips .d3-pick{animation-name:d3pick}
-@keyframes d3pick{0%,40%{background:var(--surface2);color:var(--text)}43%,56%{background:var(--accent);color:var(--accent-text)}60%,100%{background:var(--surface2);color:var(--text)}}
-.d3-f{animation-name:d3f}
-@keyframes d3f{0%,4%{opacity:0;left:46%;top:60px}9%{opacity:1;left:38%;top:25px;transform:none}12%{transform:scale(.7)}15%{transform:none;opacity:1}20%{opacity:0;left:38%;top:25px}32%{opacity:0;left:90px;top:128px}36%{opacity:1;left:68px;top:124px;transform:none}41%{transform:scale(.7)}44%{transform:none;opacity:1}52%,100%{opacity:0;left:68px;top:124px}}
+@keyframes d3pick{0%,42%{background:var(--surface2);color:var(--text)}44%,56%{background:var(--accent);color:var(--accent-text)}60%,100%{background:var(--surface2);color:var(--text)}}
+.d3-f{animation-name:d3f;z-index:3}
+@keyframes d3f{0%{opacity:0;left:calc(100% - 30px);top:44px}4%{opacity:1;left:calc(100% - 48px);top:19px;transform:none}7%{transform:scale(.7)}9%{transform:none;opacity:1}13%{opacity:1;left:38%;top:47px;transform:none}16%{transform:scale(.7)}19%{transform:none;opacity:1}23%{opacity:0;left:38%;top:47px}34%{opacity:0;left:90px;top:128px}38%{opacity:1;left:68px;top:124px;transform:none}42%{transform:scale(.7)}45%{transform:none;opacity:1}51%,100%{opacity:0;left:68px;top:124px}}
 /* 4 Abteilungskalender filtern */
 .d4-chips{position:absolute;left:10px;top:10px;display:flex;gap:5px}
 .d4-chips .dm-chip{width:30px;padding:0}
@@ -814,7 +823,7 @@ function personById(m, id){ return m && m.people.find(p => p.id === id); }
 
 /* Shift codes: "6U" -> {num:6, suf:"U"}; "N" -> {num:null,suf:"N"} */
 function parseCode(c){ const m = /^(\d+)(.*)$/.exec(c); return m ? {num:+m[1], suf:m[2]} : {num:null, suf:c}; }
-/* Interne Kürzel (keine echten Dienste) – werden hinter "Weitere Dienste" versteckt */
+/* Interne Kürzel (keine echten Dienste) – werden hinter "Sonstige" versteckt */
 const INTERNAL = new Set(['EF','ES','F4','FB','FE','KT','S','SCH','UNT','ZA','ZB9']);
 function isInternal(c){ return INTERNAL.has(String(c).toUpperCase().replace(/[.\s]+/g,'')); }
 function codeRank(c){ const p = parseCode(c); if (isInternal(c)) return 4000; if (p.num!==null) return p.num*100 + (p.suf.charCodeAt(0)||0)/1000; if (c==='N') return 2400; return 3000; }
@@ -869,7 +878,7 @@ const URLAUB_KEY = 'URLAUB';
 const isVacation = c => /^U\d+$/i.test(String(c));
 const filterKey = c => isVacation(c) ? URLAUB_KEY : groupKey(c);
 const isFreeQ = q => { q = normQ(q); return q === FREE_KEY || /^0+$/.test(q) || (q.length >= 2 && FREE_KEY.startsWith(q)); };
-const chipLabel = k => k === FREE_KEY ? '0 · Frei' : k === 'N' ? 'N · Nacht' : k === URLAUB_KEY ? 'Urlaub' : k;
+const chipLabel = k => k === FREE_KEY ? 'Frei' : k === 'N' ? 'N · Nacht' : k === URLAUB_KEY ? 'Urlaub' : k;
 /* Dienstzeiten je Dienstnummer (6I, 6T, 6U → 6). Endet ein Dienst vor seinem Beginn, endet er am Folgetag. */
 const SHIFT_TIMES = {6:['06:00','14:12'], 7:['07:00','15:12'], 8:['08:00','16:12'], 9:['09:00','17:12'], 10:['10:00','18:12'],
   12:['11:48','20:00'], 13:['13:18','21:30'], 15:['14:48','23:00'], N:['21:00','06:30']};
@@ -1089,23 +1098,32 @@ async function parsePdf(buf){
   return {key: `${year}-${pad(month)}`, year, month, label: `${MONTHS[month-1]} ${year}`, imported: Date.now(), people};
 }
 
+function monthAfter(k){ let [y, mo] = k.split('-').map(Number); if (++mo > 12){ mo = 1; y++; } return `${y}-${String(mo).padStart(2, '0')}`; }
 async function importFiles(files){
   if (!files.length) return;
   showLoading(true);
-  let last = null; const msgs = []; const errors = [];
+  let last = null; const msgs = []; const done = []; const errors = [];
   for (const f of files){
     try{
       const m = await parsePdf(new Uint8Array(await f.arrayBuffer()));
       const existed = !!state.months[m.key];
       state.months[m.key] = m; last = m.key; applyEdits(m);
       const kept = Object.values(state.edits[m.key] || {}).reduce((n, o) => n + Object.keys(o).length, 0);
+      done.push({key: m.key, label: m.label, existed, kept, expired: state.autoDelete && isExpired(m)});
       msgs.push(`${m.label} ${existed ? 'aktualisiert' : 'importiert'} (${m.people.length} Personen)` + (kept ? ` – ${kept} eigene Änderung${kept === 1 ? '' : 'en'} beibehalten` : '') + (state.autoDelete && isExpired(m) ? ' – älter als 6 Monate, wird beim nächsten Start automatisch gelöscht' : ''));
     }catch(e){ console.error(e); errors.push({name: f.name, code: e instanceof ImportError ? e.code : 'unknown'}); }
   }
   showLoading(false);
   if (last){ state.current = last; state.day = null; if (!state.defaultPerson && !state.viewPerson) state.tab = 'person'; }
   closeSheet(); save(); render(); replaceView();
-  if (msgs.length) toast(msgs.join(' · '));
+  if (done.length > 1){
+    done.sort((a, b) => a.key < b.key ? -1 : 1);
+    const a = done[0].label, b = done[done.length - 1].label, ya = a.split(' ')[1];
+    const seq = done.every((x, i) => !i || monthAfter(done[i - 1].key) === x.key);
+    const range = seq ? (ya === b.split(' ')[1] ? a.split(' ')[0] : a) + '–' + b : done.map(x => x.label).join(', ');
+    const kept = done.reduce((n, x) => n + x.kept, 0), exp = done.filter(x => x.expired).length;
+    toast(`${done.length} Monate eingelesen (${range})` + (kept ? ` – ${kept} eigene Änderung${kept === 1 ? '' : 'en'} beibehalten` : '') + (exp ? ` – ${exp} davon älter als 6 Monate` : ''));
+  } else if (msgs.length) toast(msgs[0]);
   if (errors.length){ setTimeout(() => showImportErrors(errors, msgs.length), msgs.length ? 600 : 0); return; }
   // Erster Import: direkt fragen, wer man selbst ist
   if (last && !state.defaultPerson) setTimeout(() => openPersonSheet(true), 350);
@@ -1313,10 +1331,10 @@ function render(){
   $('#monthLabel').textContent = m ? m.label : 'Dienstplan';
   const i = ks.indexOf(state.current);
   $('#prevMonth').disabled = i <= 0; $('#nextMonth').disabled = i < 0 || i >= ks.length-1;
-  // In den Einstellungen keine Monatsauswahl, nur der Titel
-  const plain = state.tab === 'settings';
+  // In den Einstellungen und ohne eingelesene Monate keine Monatsauswahl, nur der Titel
+  const plain = state.tab === 'settings' || !m;
   $('.topbar').classList.toggle('plain', plain);
-  if (plain) $('#monthLabel').textContent = 'Einstellungen';
+  if (plain) $('#monthLabel').textContent = state.tab === 'settings' ? 'Einstellungen' : 'Dienstplan';
   document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
   const main = $('#main');
   $('#fab').classList.toggle('hidden', !m);
@@ -1385,11 +1403,6 @@ function renderPerson(main, m){
     $('#choose').onclick = openPersonSheet; return;
   }
   const isDef = p.id === state.defaultPerson;
-  const codes = Object.values(p.shifts);
-  const nights = codes.filter(c => c === 'N').length;
-  const workDays = codes.length;
-  const counts = {}; codes.forEach(c => { const g = groupKey(c); counts[g] = (counts[g]||0) + 1; });
-  const topGroups = Object.entries(counts).sort((a,b) => sortCodes(a[0], b[0]));
   const st = monthStats(m, p);
   const issues = restIssues(m, p);
   const restDays = new Set(); issues.forEach(i => [i.d1, i.d2].forEach(x => { if (x.getMonth() + 1 === m.month) restDays.add(x.getDate()); }));
@@ -1399,8 +1412,7 @@ function renderPerson(main, m){
     <div class="grow"><div class="name">${esc(fullName(p))}</div><div class="sub">${isDef ? 'Standard-Person' : 'Kollege/Kollegin'}${p.gipser ? ' · Gipser' : ''}</div></div>
     <button class="star-btn ${isDef?'on':''}" id="defStar" aria-label="Als Standard festlegen">${ICON.star}</button>
     <button class="chg-btn" id="chg">Wechseln</button></div>
-    <button class="stats" id="statsBtn" aria-label="Statistik anzeigen"><div class="stat hl"><b>${fmtH(st.hours)}</b><span>Stunden${st.soll != null ? ` / ${fmtH(st.soll)}` : ''}</span></div><div class="stat"><b>${workDays}</b><span>Einträge</span></div><div class="stat"><b>${nights}</b><span>Nächte</span></div><div class="stat"><b>${st.weekend.length}</b><span>Wochenende</span></div>${st.holidays.length ? `<div class="stat"><b>${st.holidays.length}</b><span>Feiertage</span></div>` : ''}
-    ${topGroups.filter(([g]) => g !== 'N').map(([g,n]) => `<div class="stat"><b>${n}</b><span>${/^\d+$/.test(g) ? g + 'er' : esc(g)}</span></div>`).join('')}<div class="stat more">Details ›</div></button>
+    <button class="stats" id="statsBtn" aria-label="Statistik anzeigen"><div class="stat hl"><b>${fmtH(st.hours)}</b><span>${st.soll != null ? `Soll ${fmtH(st.soll)}` : 'Stunden'}</span></div><div class="stat"><b>${st.shifts}</b><span>Dienste</span></div><div class="stat"><b>${st.nights}</b><span>Nächte</span></div><div class="stat"><b>${st.weekend.length}</b><span>Sa/So</span></div><span class="stats-more">Statistik &amp; Details ›</span></button>
     <div style="display:flex;gap:8px;margin-top:12px"><button class="btn secondary" id="exportCal" style="flex:1">${ICON.cal} In Kalender</button>
       <button class="btn ${state.editMode ? '' : 'secondary'}" id="editMode" style="flex:1">${ICON.pen} ${state.editMode ? 'Fertig' : 'Bearbeiten'}</button></div></div>
     ${state.editMode ? `<div class="edit-banner">${ICON.pen}<div>Tippe auf einen Tag, um den Dienst zu ändern oder zu tauschen. Geänderte Tage haben einen <span class="edot"></span> Punkt.</div></div>` : ''}
@@ -1425,13 +1437,13 @@ function renderPerson(main, m){
       const w = dow(m,d);
       html += `<button class="row ${isToday(m,d)?'today':''} ${isPast(m,d)?'past':''}" data-day="${d}" style="text-align:left">
         <div class="date"><b>${d}</b><span>${WD[w]}</span></div>
-        <div class="grow">${c ? `<b>${esc(c === 'N' ? 'Nachtdienst' : c)}</b>` : '<span class="muted">frei</span>'}${isEdited(m,p,d) ? ` <span class="edit-tag">geändert · Plan: ${esc(p.base[d] || 'frei')}</span>` : ''}<div class="muted">${WD_LONG[w]}, ${d}. ${MONTHS[m.month-1]}${c && timeText(c) ? ' · ' + timeText(c) : ''}${holiday(m,d) ? ` · <span class="holname">${esc(holiday(m,d))}</span>` : ''}${restDays.has(d) ? ' · <span class="restname">⚠ Ruhezeit</span>' : ''}</div></div>
+        <div class="grow">${c ? `<b>${esc(isWork(c) ? (c === 'N' ? 'Nacht · ' : '') + (timeText(c) || c) : isVacation(c) ? 'Urlaub' : 'ohne Dienstzeit')}</b>` : '<span class="muted">frei</span>'}${isEdited(m,p,d) ? ` <span class="edit-tag">geändert · Plan: ${esc(p.base[d] || 'frei')}</span>` : ''}${(sub => sub.length ? `<div class="muted">${sub.join(' · ')}</div>` : '')([holiday(m,d) ? `<span class="holname">${esc(holiday(m,d))}</span>` : '', restDays.has(d) ? '<span class="restname">⚠ Ruhezeit</span>' : ''].filter(Boolean))}</div>
         ${c ? pill(c, true) : ''}</button>`;
     }
     html += '</div>';
   }
   main.innerHTML = html;
-  $('#chg').onclick = openPersonSheet;
+  $('#chg').onclick = () => go(() => { state.personOverview = true; state.overviewQuery = ''; });
   $('#exportCal').onclick = () => openExportSheet(p);
   $('#statsBtn').onclick = () => openStatsSheet(m, p);
   $('#defStar').onclick = () => { state.defaultPerson = isDef ? null : p.id; state.viewPerson = p.id; save(); render(); toast(isDef ? 'Standard entfernt' : `${fullName(p)} ist jetzt Standard`); };
@@ -1456,7 +1468,7 @@ function openEditSheet(m, p, d){
       <button class="btn block" id="swap">${ICON.swap} Mit Kollegen tauschen…</button>
       <div class="section-title">Oder Dienst eintragen</div>
       <div class="search" style="margin-bottom:10px"><input id="ec" placeholder="Dienst eingeben, z.B. 13T" value="${esc(cur)}" autocomplete="off" autocapitalize="characters"><button class="btn" id="ecSave" style="padding:6px 14px">OK</button></div>
-      <div class="chips wrap" id="ecChips"><button class="chip ${!cur?'active':''}" data-c="">0 · Frei</button>${codes.filter(isWork).map(c => `<button class="chip ${c===cur?'active':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+      <div class="chips wrap" id="ecChips"><button class="chip ${!cur?'active':''}" data-c="">Frei</button>${codes.filter(isWork).map(c => `<button class="chip ${c===cur?'active':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
       ${codes.some(c => !isWork(c)) ? `<details class="more-codes" ${cur && !isWork(cur) ? 'open' : ''}><summary>Sonstige <span class="muted">(Urlaub, Fortbildung …)</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary><div class="chips wrap" id="ecChips2">${codes.filter(c => !isWork(c)).map(c => `<button class="chip ${c===cur?'active':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div></details>` : ''}
       ${isEdited(m,p,d) ? `<button class="btn secondary block" id="reset" style="margin-top:14px">Auf Dienstplan zurücksetzen (${esc(base || 'frei')})</button>` : ''}
       <p class="hint">Änderungen bleiben auch erhalten, wenn du die PDF erneut einliest. Sie gelten nur auf deinem Handy.</p>`;
@@ -1592,6 +1604,8 @@ function monthStats(m, p){
 function openStatsSheet(m, p){
   const st = monthStats(m, p);
   const other = Object.entries(st.other).sort((a,b) => sortCodes(a[0], b[0]));
+  const kc = {}; Object.values(p.shifts).filter(isWork).forEach(c => { const g = groupKey(c); kc[g] = (kc[g] || 0) + 1; });
+  const kinds = Object.entries(kc).sort((a,b) => sortCodes(a[0], b[0]));
   const diff = st.soll != null ? st.hours - st.soll : null;
   const days = arr => arr.map(d => `${WD[dow(m,d)]} ${d}.`).join(', ');
   openSheet(`Statistik ${m.label}`, `<div class="statgrid">
@@ -1603,7 +1617,8 @@ function openStatsSheet(m, p){
       <div class="sbox"><span>Wochenend-Dienste</span><b>${st.weekend.length}</b>${st.weekend.length ? `<em>${days(st.weekend)}</em>` : ''}</div>
       <div class="sbox"><span>Feiertags-Dienste</span><b>${st.holidays.length}</b>${st.holidays.length ? `<em>${st.holidays.map(d => `${d}. ${esc(holiday(m,d))}`).join(', ')}</em>` : ''}</div>
     </div>
-    ${other.length ? `<div class="section-title">Weitere Einträge (ohne Stunden)</div><div class="chips wrap">${other.map(([c, n]) => `<span class="chip">${esc(c)} × ${n}</span>`).join('')}</div>` : ''}
+    ${kinds.length ? `<div class="section-title">Dienste nach Art</div><div class="chips wrap">${kinds.map(([g, n]) => `<span class="chip">${/^\d+$/.test(g) ? g + 'er' : g === 'N' ? 'Nacht' : esc(g)} × ${n}</span>`).join('')}</div>` : ''}
+    ${other.length ? `<div class="section-title">Ohne Dienstzeit (Urlaub, Fortbildung …)</div><div class="chips wrap">${other.map(([c, n]) => `<span class="chip">${esc(c)} × ${n}</span>`).join('')}</div>` : ''}
     <p class="hint">Richtwert: Wochenstunden ÷ 5 × Werktage (Mo–Fr ohne Feiertage). Werktage mit Einträgen ohne Dienstzeit (z.B. Urlaub, FB) zählen als abwesend und senken das Soll. Maßgeblich ist immer die offizielle Abrechnung.</p>`, null, true);
 }
 /* Wer arbeitet gleichzeitig mit mir? (Überschneidung der Dienstzeiten, auch Nacht → Frühdienst am Folgetag) */
@@ -1712,7 +1727,7 @@ function renderSwap(main, m){
     const rd = state.swapReturn && !c.theirs ? (c.rd = returnDays(m, me, c)) : null;
     return `<button class="row swcand" data-i="${i}" style="text-align:left;align-items:flex-start"><div class="mini-avatar">${esc(initials(c.o))}</div>
       <div class="grow"><b>${esc(c.o.last)}</b> ${esc(c.o.first)}${c.o.gipser ? '<span class="gtag">G</span>' : ''}
-        ${rd ? `<div class="retline">${rd.length ? nearest(rd, dateOf(m, d), 6).map(r => `<span class="rd">${WD[r.dt.getDay()]} ${r.e}.${r.mm.key !== m.key ? pad(r.mm.month) + '.' : ''} ${esc(r.code)}</span>`).join('') + (rd.length > 6 ? `<span class="rd more">+${rd.length - 6}</span>` : '') : '<span class="muted">kein Rücktausch-Tag</span>'}</div>` : ''}</div>
+        ${rd ? `<div class="retline">${rd.length ? '<span class="rd-lbl">Rücktausch möglich:</span>' + nearest(rd, dateOf(m, d), 4).map(r => `<span class="rd">${WD[r.dt.getDay()]} ${r.e}.${r.mm.month}. · ${esc(r.code)}</span>`).join('') + (rd.length > 4 ? `<span class="rd more">+${rd.length - 4}</span>` : '') : '<span class="muted">kein Rücktausch-Tag</span>'}</div>` : ''}</div>
       ${c.theirs ? pill(c.theirs, true) : '<span class="free">frei</span>'}</button>`; }).join('')}</div>` + note;
   box.querySelector('.list').onclick = e => { const b = e.target.closest('[data-i]'); if (b) openSwapSheet(m, me, d, res[+b.dataset.i]); };
 }
@@ -1771,7 +1786,7 @@ function renderPeopleOverview(main, m){
   const people = [...m.people].sort((a,b) => (b.id === state.defaultPerson) - (a.id === state.defaultPerson) || a.last.localeCompare(b.last, 'de'));
   const today = new Date();
   const td = (today.getFullYear() === m.year && today.getMonth()+1 === m.month) ? today.getDate() : null;
-  main.innerHTML = `<div class="section-title" style="display:flex;justify-content:space-between"><span>Alle Kollegen (${people.length})</span>${td ? `<span>Heute, ${td}.</span>` : ''}</div>
+  main.innerHTML = `${navPrev && navPrev.tab === 'person' && !navPrev.ov ? '<button class="back-btn" id="ovBack"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>Zurück</button>' : ''}<div class="section-title" style="display:flex;justify-content:space-between"><span>Alle Kollegen (${people.length})</span>${td ? `<span>Heute, ${td}.</span>` : ''}</div>
     <div class="search" style="margin-bottom:10px">${ICON.search}<input id="oq" placeholder="Name suchen…" autocomplete="off" value="${esc(state.overviewQuery || '')}"></div>
     <div class="list" id="olist"></div>`;
   const draw = () => {
@@ -1782,12 +1797,13 @@ function renderPeopleOverview(main, m){
       const c = td ? p.shifts[td] : null;
       return `<button class="row ${isDef?'def':''}" data-id="${esc(p.id)}" style="text-align:left">
         <div class="mini-avatar">${esc(initials(p))}</div>
-        <div class="grow"><b>${esc(p.last)}</b> ${esc(p.first)}${isDef ? '<div class="muted">Standard-Person</div>' : ''}</div>
+        <div class="grow"><b>${esc(p.last)}</b> ${esc(p.first)}${p.gipser ? '<span class="gtag" title="Gipser">G</span>' : ''}${isDef ? '<div class="muted">Standard-Person</div>' : ''}</div>
         ${td ? (c ? pill(c, true) : '<span class="free">frei</span>') : ''}${isDef ? `<span class="star-btn on" style="width:28px;height:28px">${ICON.star}</span>` : ''}</button>`;
     }).join('') || '<p class="hint">Keine Treffer</p>';
   };
   draw();
   $('#oq').oninput = e => { state.overviewQuery = e.target.value; draw(); };
+  const ob = $('#ovBack'); if (ob) ob.onclick = goBack;
   $('#olist').onclick = e => {
     const row = e.target.closest('[data-id]'); if (!row) return;
     go(() => { state.viewPerson = row.dataset.id; state.personOverview = false; state.overviewQuery = ''; });
@@ -1798,13 +1814,13 @@ function openPersonSheet(){
   const m = monthObj(); if (!m) return;
   const onboarding = arguments[0] === true;   // erster Start: "Wer bist du?"
   const people = [...m.people].sort((a,b) => a.last.localeCompare(b.last, 'de'));
-  openSheet(onboarding ? 'Wer bist du?' : 'Person auswählen', `${onboarding ? '<p class="hint" style="margin-top:0">Tippe auf deinen Namen – dein Plan wird dann immer zuerst angezeigt. Ändern kannst du das jederzeit über den Stern.</p>' : ''}<div class="search" style="margin-bottom:10px">${ICON.search}<input id="pq" placeholder="Name suchen…" autocomplete="off"></div><div id="plist"></div>`, body => {
+  openSheet(onboarding ? 'Wer bist du?' : 'Person auswählen', `${onboarding ? '<p class="hint" style="margin-top:0">Tippe auf deinen Namen – dein Plan wird dann beim Start immer zuerst angezeigt. Andere Kollegen siehst du später über „Wechseln“.</p>' : ''}<div class="search" style="margin-bottom:10px">${ICON.search}<input id="pq" placeholder="Name suchen…" autocomplete="off"></div><div id="plist"></div>`, body => {
     const draw = () => {
       const q = body.querySelector('#pq').value.trim().toLowerCase();
       const list = people.filter(p => !q || fullName(p).toLowerCase().includes(q) || (p.last + ' ' + p.first).toLowerCase().includes(q));
       const cur = state.viewPerson || state.defaultPerson;
       body.querySelector('#plist').innerHTML = list.map(p => `<div class="prow ${p.id===cur?'sel':''}" data-id="${esc(p.id)}">
-        <div class="mini-avatar">${esc(initials(p))}</div><div class="grow"><b>${esc(p.last)}</b> ${esc(p.first)}</div>
+        <div class="mini-avatar">${esc(initials(p))}</div><div class="grow"><b>${esc(p.last)}</b> ${esc(p.first)}${p.gipser ? '<span class="gtag" title="Gipser">G</span>' : ''}</div>
         <button class="star-btn ${p.id===state.defaultPerson?'on':''}" data-star="${esc(p.id)}" aria-label="Als Standard">${ICON.star}</button></div>`).join('') || '<p class="hint">Keine Treffer</p>';
     };
     draw();
@@ -1866,8 +1882,8 @@ function openExportSheet(p){
       <div class="seg" style="margin-top:4px"><button data-all="0" class="${!opt.all?'active':''}">${esc(m.label)}</button><button data-all="1" class="${opt.all?'active':''}">Alle Monate (${monthKeys().filter(k => personById(state.months[k], p.id)).length})</button></div>
       <div class="row"><div class="grow"><b>Mit Uhrzeiten</b><div class="muted">z.B. 6I → 06:00–14:12, N → 21:00–06:30</div></div>
         <button class="switch ${opt.times?'on':''}" id="exTimes" aria-label="Mit Uhrzeiten"></button></div>
-      <div class="row" style="margin-bottom:12px"><div class="grow"><b>Interne Kürzel mitexportieren</b><div class="muted">KT, FE, Unt, EF …</div></div>
-        <button class="switch ${opt.internal?'on':''}" id="exInt" aria-label="Interne Kürzel mitexportieren"></button></div>
+      <div class="row" style="margin-bottom:12px"><div class="grow"><b>Sonstige Einträge mitexportieren</b><div class="muted">ohne Dienstzeit, z.B. KT, FE, Unt …</div></div>
+        <button class="switch ${opt.internal?'on':''}" id="exInt" aria-label="Sonstige Einträge mitexportieren"></button></div>
       <button class="btn block" id="exShare" ${ics.count?'':'disabled'}>${ICON.cal} Teilen / im Kalender öffnen (${ics.count} Termine)</button>
       <button class="btn secondary block" id="exDl" style="margin-top:8px" ${ics.count?'':'disabled'}>${ICON.upload.replace('M12 16V4M7 9l5-5 5 5','M12 4v12M7 11l5 5 5-5')} Datei speichern</button>
       <p class="hint" style="margin-top:14px"><b>Google Kalender:</b> Die Android-App kann .ics-Dateien nicht direkt einlesen. Speichere die Datei und importiere sie am PC auf calendar.google.com → Einstellungen → „Importieren &amp; exportieren“. Danach erscheinen die Dienste auch auf dem Handy. Andere Kalender-Apps (z.B. Samsung Kalender) können die Datei direkt über „Teilen“ öffnen.</p>`;
@@ -1900,7 +1916,7 @@ function renderDayCalendar(main, m){
   for (let i = 0; i < lead; i++) html += '<div class="day empty"></div>';
   for (let d = 1; d <= n; d++){
     const w = dow(m,d); const c = me && me.shifts[d];
-    const cnt = m.people.filter(p => p.shifts[d] && !isInternal(p.shifts[d])).length;
+    const cnt = m.people.filter(p => isWork(p.shifts[d])).length;
     html += `<button class="day ${redDay(m,d)?'we':''}${holiday(m,d)?' hol':''} ${isToday(m,d)?'today':''}" data-d="${d}"><span class="num">${d}</span>${me ? (c ? pill(c) : '<span class="free">frei</span>') : ''}<span class="cnt">${cnt}<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span></button>`;
   }
   html += '</div>';
@@ -1990,7 +2006,7 @@ function drawChips(m){
   el.innerHTML = `<button class="chip ${!state.selected.length && !normQ(state.query)?'active':''}" data-k="">Alle</button>`
     + favs.map(k => chip(k, true)).join('') + groups.map(k => chip(k, false)).join('')
     + (favs.includes(FREE_KEY) ? '' : chip(FREE_KEY, false))
-    + (internal.length ? `<button class="chip more" id="moreToggle">Weitere Dienste ${state.showInternal ? '▴' : '▾'}</button>` : '')
+    + (internal.length ? `<button class="chip more" id="moreToggle">Sonstige ${state.showInternal ? '▴' : '▾'}</button>` : '')
     + (state.showInternal ? internal.map(k => chip(k, false)).join('') : '')
     + `<button class="chip more" id="favEdit">${ICON.star.replace('<svg','<svg class="s"')} Favoriten</button>`;
   setupChipsHint();
@@ -2012,28 +2028,38 @@ function drawResults(m){
   const pool = gOnly ? m.people.filter(p => p.gipser) : m.people;
   const working = pool.filter(p => p.shifts[d]);
   const hit = !qs.length ? working : working.filter(p => codeQs.some(q => matches(p.shifts[d], q)));
+  // Ohne Filter: nur echte Dienste als Gruppen; Urlaub, Fortbildung usw. gesammelt unter „Nicht im Dienst“
+  const away = !qs.length ? hit.filter(p => !isWork(p.shifts[d])) : [];
   const byCode = {};
-  hit.forEach(p => (byCode[p.shifts[d]] = byCode[p.shifts[d]] || []).push(p));
+  hit.filter(p => !away.includes(p)).forEach(p => { const k = isWork(p.shifts[d]) ? p.shifts[d] : filterKey(p.shifts[d]); (byCode[k] = byCode[k] || []).push(p); });
   const codes = Object.keys(byCode).sort(sortCodes);
+  const byName = (a,b) => a.last.localeCompare(b.last,'de');
+  const persons = n => `${n} ${n===1?'Person':'Personen'}`;
+  const tag = p => `<span class="ptag">${isVacation(p.shifts[d]) ? '<span class="pill">Urlaub</span>' : pill(p.shifts[d])}</span>`;
   let html = '';
-  const freeList = pool.filter(p => !p.shifts[d]).sort((a,b) => a.last.localeCompare(b.last,'de'));
-  if (!codes.length && !(wantFree && freeList.length)) html = `<div class="empty-state" style="padding:30px 10px"><p>Niemand mit ${qs.length ? '„' + esc(qs.map(chipLabel).join(', ')) + '“' : 'Dienst'}${gOnly ? ' (nur Gipser)' : ''} an diesem Tag.</p></div>`;
+  const freeList = pool.filter(p => !p.shifts[d]).sort(byName);
+  if (!codes.length && !away.length && !(wantFree && freeList.length)) html = `<div class="empty-state" style="padding:30px 10px"><p>Niemand mit ${qs.length ? '„' + esc(qs.map(chipLabel).join(', ')) + '“' : 'Dienst'}${gOnly ? ' (nur Gipser)' : ''} an diesem Tag.</p></div>`;
   for (const c of codes){
-    const list = byCode[c].sort((a,b) => a.last.localeCompare(b.last,'de'));
-    html += `<div class="group"><div class="group-head">${pill(c, true)}<b>${c === 'N' ? 'Nachtdienst' : ''}</b>${timeText(c) ? `<span class="time">${timeText(c)}</span>` : ''}<span class="cnt">${list.length} ${list.length===1?'Person':'Personen'}</span></div>
-      <div class="people">${list.map(p => personRow(p)).join('')}</div></div>`;
+    const list = byCode[c].sort(byName);
+    const work = isWork(c), mixed = !work && new Set(list.map(p => p.shifts[d])).size > 1;
+    html += `<div class="group"><div class="group-head">${work ? pill(c, true) : `<span class="pill">${esc(chipLabel(c))}</span>`}<b>${c === 'N' ? 'Nachtdienst' : ''}</b>${timeText(c) ? `<span class="time">${timeText(c)}</span>` : ''}<span class="cnt">${persons(list.length)}</span></div>
+      <div class="people">${list.map(p => personRow(p, mixed ? `<span class="ptag">${pill(p.shifts[d])}</span>` : '')).join('')}</div></div>`;
+  }
+  if (away.length){
+    const list = away.sort((a,b) => sortCodes(filterKey(a.shifts[d]), filterKey(b.shifts[d])) || byName(a,b));
+    html += `<details class="fold"><summary>Nicht im Dienst<span class="cnt">${persons(list.length)}</span></summary><div class="people">${list.map(p => personRow(p, tag(p))).join('')}</div></details>`;
   }
   if (wantFree && freeList.length){
-    html += `<div class="group"><div class="group-head"><span class="pill">0</span><b>Frei</b><span class="cnt">${freeList.length} ${freeList.length===1?'Person':'Personen'}</span></div>
+    html += `<div class="group"><div class="group-head"><span class="pill">Frei</span><span class="cnt">${persons(freeList.length)}</span></div>
       <div class="people">${freeList.map(p => personRow(p)).join('')}</div></div>`;
   } else if (!qs.length && freeList.length){
-    html += `<details class="free"><summary>Frei (${freeList.length}) ▾</summary><div class="people">${freeList.map(p => personRow(p)).join('')}</div></details>`;
+    html += `<details class="fold"><summary>Frei<span class="cnt">${persons(freeList.length)}</span></summary><div class="people">${freeList.map(p => personRow(p)).join('')}</div></details>`;
   }
   const el = $('#results'); el.innerHTML = html;
   el.onclick = e => { const r = e.target.closest('[data-pid]'); if (r) go(() => { state.viewPerson = r.dataset.pid; state.tab = 'person'; state.personOverview = false; }); };
 }
-function personRow(p){ const me = p.id === state.defaultPerson; const m = monthObj(); const ed = m && state.day && isEdited(m, p, state.day);
-  return `<div class="person ${me?'me':''}" data-pid="${esc(p.id)}"><div class="mini-avatar">${esc(initials(p))}</div><div class="grow"><b>${esc(p.last)}</b> ${esc(p.first)}${p.gipser ? '<span class="gtag" title="Gipser">G</span>' : ''}${ed ? `<span class="edit-tag">geändert · Plan: ${esc(p.base[state.day] || 'frei')}</span>` : ''}</div>${me?'<span class="badge">Ich</span>':''}</div>`; }
+function personRow(p, extra = ''){ const me = p.id === state.defaultPerson; const m = monthObj(); const ed = m && state.day && isEdited(m, p, state.day);
+  return `<div class="person ${me?'me':''}" data-pid="${esc(p.id)}"><div class="mini-avatar">${esc(initials(p))}</div><div class="grow"><b>${esc(p.last)}</b> ${esc(p.first)}${p.gipser ? '<span class="gtag" title="Gipser">G</span>' : ''}${ed ? `<span class="edit-tag">geändert · Plan: ${esc(p.base[state.day] || 'frei')}</span>` : ''}</div>${me?'<span class="badge">Ich</span>':''}${extra}</div>`; }
 
 function openFavSheet(m){
   const codes = allCodes(m);
@@ -2041,9 +2067,9 @@ function openFavSheet(m){
   const item = k => `<div class="code-item">${k === URLAUB_KEY ? '<span class="pill">Urlaub</span>' : pill(k)}<button class="star-btn ${state.favorites.includes(k)?'on':''}" data-fav="${esc(k)}">${ICON.star}</button></div>`;
   const draw = body => {
     body.innerHTML = `<p class="hint">Markierte Dienste erscheinen als Erstes in der Filterleiste. Eine Gruppe wie „6“ findet 6U, 6I und 6T.</p>
-      <div class="section-title">Gruppen</div><div class="code-grid">${groups.filter(g => !isInternal(g)).map(item).join('')}<div class="code-item"><span class="pill">0 · Frei</span><button class="star-btn ${state.favorites.includes(FREE_KEY)?'on':''}" data-fav="${FREE_KEY}">${ICON.star}</button></div></div>
+      <div class="section-title">Gruppen</div><div class="code-grid">${groups.filter(g => !isInternal(g)).map(item).join('')}<div class="code-item"><span class="pill">Frei</span><button class="star-btn ${state.favorites.includes(FREE_KEY)?'on':''}" data-fav="${FREE_KEY}">${ICON.star}</button></div></div>
       <div class="section-title">Einzelne Dienste</div><div class="code-grid">${codes.filter(c => !groups.includes(c) && !isInternal(c) && !isVacation(c)).map(item).join('')}</div>
-      <div class="section-title">Weitere Dienste</div><div class="code-grid">${groups.filter(isInternal).map(item).join('')}</div>`;
+      <div class="section-title">Sonstige (ohne Dienstzeit)</div><div class="code-grid">${groups.filter(isInternal).map(item).join('')}</div>`;
     body.onclick = e => { const b = e.target.closest('[data-fav]'); if (b){ toggleFav(b.dataset.fav); draw(body); if ($('#chips')) drawChips(m); } };
   };
   openSheet('Dienst-Favoriten', '', draw);
@@ -2111,8 +2137,8 @@ function openHelp(){
     ['Monat wechseln', 'Im Kalender und im Tausch-Reiter einfach <b>nach links oder rechts wischen</b>. Alternativ oben die Pfeile nutzen oder auf den Monatsnamen tippen.',
       `<div class="demo" style="--dur:4.5s"><div class="dm-title"><span class="d2-a">Februar</span><span class="d2-b">März</span></div>
         <div class="dm-cal d2-g1">${cells(feb)}</div><div class="dm-cal d2-g2">${cells(mar)}</div><div class="dm-f d2-f"></div></div>`],
-    ['Dienst ändern oder tauschen', 'Tippe in deinem Kalender auf einen Tag. Dort trägst du einen anderen Dienst ein oder tauschst mit einem Kollegen. Geänderte Tage bekommen einen <b>lila Punkt</b>. Über „In Kalender“ landen deine Dienste im Handy-Kalender.',
-      `<div class="demo" style="--dur:6s"><div class="dm-cal" style="top:14px">${editCal}</div>
+    ['Dienst ändern oder tauschen', 'Tippe in deiner Ansicht auf <b>Bearbeiten</b> und dann auf einen Tag. Dort trägst du einen anderen Dienst ein oder tauschst mit einem Kollegen. Geänderte Tage bekommen einen <b>lila Punkt</b>. Über „In Kalender“ landen deine Dienste im Handy-Kalender.',
+      `<div class="demo" style="--dur:7s"><div class="d3-btn">Bearbeiten</div><div class="dm-cal d3-cal" style="top:36px">${editCal}</div>
         <div class="d3-sheet">${sk('40%')}<div class="d3-chips"><span class="dm-chip">Frei</span><span class="dm-chip d3-pick">6U</span><span class="dm-chip">7S</span><span class="dm-chip">8G</span><span class="dm-chip">13T</span></div></div>
         <div class="dm-f d3-f"></div></div>`],
     ['Abteilungskalender', 'Tippe auf einen Tag und filtere nach Diensten – z.B. „7“ zeigt alle 7er-Dienste. Ist die Filterleiste zu lang, wische sie zur Seite. Das <span class="dm-g">G</span> markiert Gipser; mit dem Schalter siehst du nur sie.',
@@ -2129,8 +2155,8 @@ function openHelp(){
         ${row('42%', '9S', 'd6-r d6-hit', 'top:42px')}${row('35%', '10I', 'd6-r', 'top:70px;animation-delay:.1s')}${row('48%', '13I', 'd6-r', 'top:98px;animation-delay:.2s')}
         <div class="d6-msg">Hey, ich bräuchte am Mi. 5. deinen 9S. Magst du dafür meinen 7S nehmen?</div>
         <div class="dm-f d6-f"></div></div>`],
-    ['Stunden & Statistik', 'Oben in deiner Ansicht siehst du deine Stunden im Vergleich zum Soll. Antippen zeigt Details zu Nächten, Wochenenden und Feiertagen.',
-      `<div class="demo" style="--dur:5s"><div class="d7-tile"><b>161,7</b><span>Stunden / 161,7</span></div><div class="d7-t2"><b>4</b><span>Nächte</span></div>
+    ['Stunden & Statistik', 'Oben in deiner Ansicht siehst du deine Stunden im Vergleich zum Soll. Antippen zeigt Details zu Nächten, Wochenenden, Feiertagen und wie oft du welchen Dienst hast.',
+      `<div class="demo" style="--dur:5s"><div class="d7-tile"><b>161,7</b><span>Soll 161,7</span></div><div class="d7-t2"><b>4</b><span>Nächte</span></div>
         <div class="d7-panel"><div class="d7-bars">${[70, 85, 60, 95, 75, 50].map((v, i) => `<i class="${i === 3 ? 'n' : ''}" style="--v:${v}%;animation-delay:${i * .06}s"></i>`).join('')}</div>
         <div class="d7-lab"><span>Soll 161,7 h</span><b>±0 h</b></div></div>
         <div class="dm-f d7-f"></div></div>`],
@@ -2182,19 +2208,23 @@ function renderSettings(main){
     <div class="section-title">Datensicherung</div>
     <div style="display:flex;gap:8px"><button class="btn secondary" id="exp" style="flex:1">Exportieren</button><button class="btn secondary" id="impJ" style="flex:1">Wiederherstellen</button></div>
     <p class="hint">Alle Daten werden nur lokal in diesem Browser gespeichert.</p>
-    <button class="btn danger block" id="wipeAll" style="margin-top:4px">${ICON.trash} Alle Daten löschen</button>
-    <p class="hint">Setzt die App auf den Auslieferungszustand zurück: alle Monate, deine Person, Favoriten, eigene Änderungen und Einstellungen werden gelöscht.</p>
     <div class="section-title">Kollegen</div>
     <button class="row" id="shareApp" style="text-align:left;width:100%"><div class="grow"><b>App weitergeben</b><div class="muted">QR-Code, Link und Anleitung für Kolleginnen und Kollegen</div></div><span class="muted">›</span></button>
     ${(ii => ii ? `<div class="section-title">PDF teilen an die App</div>
     <div class="row" style="align-items:flex-start"><span class="inst-dot ${ii.ok ? 'ok' : 'warn'}">${ii.ok ? '✓' : '!'}</span><div class="grow"><b>${esc(ii.title)}</b><div class="muted">${esc(ii.text)}</div></div></div>` : '')(installInfo())}
     <div class="section-title">Über die App</div>
     <div class="list"><button class="row" data-legal="licenses" style="text-align:left"><div class="grow"><b>Lizenzen</b><div class="muted">Verwendete Open-Source-Software</div></div><span class="muted">›</span></button></div>
-    <p class="hint">Ohne Gewähr – maßgeblich ist immer der offizielle Dienstplan.</p>`;
+    <p class="hint">Ohne Gewähr – maßgeblich ist immer der offizielle Dienstplan.</p>
+    <p class="hint" id="appVer"></p>
+    <div class="section-title">Zurücksetzen</div>
+    <button class="btn danger block" id="wipeAll" style="margin-top:4px">${ICON.trash} Alle Daten löschen</button>
+    <p class="hint">Setzt die App auf den Auslieferungszustand zurück: alle Monate, deine Person, Favoriten, eigene Änderungen und Einstellungen werden gelöscht.</p>`;
   main.querySelectorAll('[data-legal]').forEach(b => b.onclick = () => openLegal(b.dataset.legal));
   main.querySelectorAll('[data-install]').forEach(b => b.onclick = doInstall);
   $('#shareApp').onclick = openShareApp;
   $('#helpBtn').onclick = openHelp;
+  const fillVer = () => { const v = window.APP_VERSION, el = $('#appVer'); if (el) el.textContent = v ? `Version vom ${v.slice(6,8)}.${v.slice(4,6)}.${v.slice(0,4)}, ${v.slice(8,10)}:${v.slice(10,12)} Uhr` : 'Version: lokale Testfassung'; };
+  fillVer(); if (!window.APP_VERSION && document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fillVer, {once: true});
   $('#wipeAll').onclick = wipeAllData;
   const re = $('#resetEdits'); if (re) re.onclick = () => { if (!confirm(`Alle ${editCount()} eigenen Änderungen löschen? Es gilt dann wieder der Dienstplan aus der PDF.`)) return; state.edits = {}; Object.values(state.months).forEach(applyEdits); save(); render(); toast('Eigene Änderungen zurückgesetzt'); };
   $('#themeSeg').onclick = e => { const b = e.target.closest('[data-theme]'); if (!b) return; state.theme = b.dataset.theme; save(); applyTheme(); renderSettings(main); };
@@ -2270,6 +2300,6 @@ render();
 history.replaceState(viewSnap(), '', location.pathname + location.search);
 consumeShared();
 </script>
-<script>window.APP_VERSION='20261217224725';if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');</script>
+<script>window.APP_VERSION='20261217233259';if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');</script>
 </body>
 </html>
