@@ -138,6 +138,14 @@ nav.tabs button.active{color:var(--accent);background:var(--accent-soft)}
 .swapbox{background:var(--surface);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow);display:grid;gap:8px}
 .swline{display:flex;align-items:center;gap:8px}.swline>span:first-child{min-width:70px;font-weight:600}
 .swline .arrow{color:var(--muted)}
+.optbox{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.opt{display:flex;align-items:center;gap:12px;padding:11px 14px}
+.opt+.opt{border-top:1px solid var(--line)}
+.opt .grow{flex:1 1 0;min-width:0}.opt .switch{margin-left:auto}
+.opt b{font-size:14px}.opt .muted{font-size:12px}
+.opt .gtag{margin:0;width:26px;height:26px;border-radius:8px;font-size:13px;flex:none}
+.opt-ic{width:26px;height:26px;border-radius:8px;background:var(--line);display:grid;place-items:center;flex:none}
+.opt-ic svg{width:16px;height:16px;fill:none;stroke:var(--text);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .switch{position:relative;width:40px;height:24px;border-radius:12px;background:var(--line);transition:.2s;flex:none}
 .switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .switch.on{background:var(--accent)}
@@ -1133,7 +1141,7 @@ function swapCandidates(m, me, d){
     if (state.onlyGipser && !o.gipser && m.people.some(p => p.gipser)) continue;
     const theirs = o.shifts[d] || '';
     if (theirs === mine) continue;
-    const ok = !want.length ? isWork(theirs)
+    const ok = !want.length ? (isWork(theirs) || !theirs)
       : (want.includes(FREE_KEY) && !theirs) || (isWork(theirs) && want.includes(groupKey(theirs)));
     if (!ok) continue;
     const ov = new Map([[ovKey(me.id, dt), theirs], [ovKey(o.id, dt), mine]]);
@@ -1174,10 +1182,13 @@ function renderSwap(main, m){
     ${myDays.length ? `<div class="chips" id="swDays">${myDays.map(d => `<button class="chip daychip ${d===state.swapDay?'active':''}" data-d="${d}"><span>${WD[dow(m,d)]} ${d}.</span>${pill(me.shifts[d], true)}</button>`).join('')}</div>`
       : `<p class="hint">Im ${esc(m.label)} hast du keine kommenden Dienste. Wechsle oben den Monat.</p>`}
     <div class="section-title">2. Was möchtest du stattdessen?</div>
-    <div class="chips wrap" id="swWant"><button class="chip ${!want.length?'active':''}" data-w="">Alle Dienste</button><button class="chip ${want.includes(FREE_KEY)?'active':''}" data-w="${FREE_KEY}">Frei</button>${groups.map(g => `<button class="chip ${want.includes(g)?'active':''}" data-w="${esc(g)}">${esc(chipLabel(g))}</button>`).join('')}</div>
-    ${m.people.some(p => p.gipser) ? `<div class="toggle-line"><span><span class="gtag">G</span> Nur Gipser anzeigen</span><button class="switch ${state.onlyGipser?'on':''}" id="swGip" aria-label="Nur Gipser anzeigen"></button></div>` : ''}
-    <div class="toggle-line"><span>Tage zum Zurücktauschen vorschlagen</span><button class="switch ${state.swapReturn?'on':''}" id="swRet" aria-label="Rücktausch-Tage vorschlagen"></button></div>
-    <div class="toggle-line"><span>10 h Ruhezeit ignorieren</span><button class="switch ${state.ignoreRest?'on':''}" id="swRest" aria-label="Ruhezeit ignorieren"></button></div>
+    <div class="chips wrap" id="swWant"><button class="chip ${!want.length?'active':''}" data-w="">Alle + Frei</button><button class="chip ${want.includes(FREE_KEY)?'active':''}" data-w="${FREE_KEY}">Frei</button>${groups.map(g => `<button class="chip ${want.includes(g)?'active':''}" data-w="${esc(g)}">${esc(chipLabel(g))}</button>`).join('')}</div>
+    <div class="section-title">Optionen</div>
+    <div class="optbox">
+      ${m.people.some(p => p.gipser) ? `<div class="opt"><span class="gtag">G</span><div class="grow"><b>Nur Gipser anzeigen</b><div class="muted">Nur Kollegen mit gelbem Namensfeld</div></div><button class="switch ${state.onlyGipser?'on':''}" id="swGip" aria-label="Nur Gipser anzeigen"></button></div>` : ''}
+      <div class="opt"><span class="opt-ic">${ICON.swap}</span><div class="grow"><b>Rücktausch vorschlagen</b><div class="muted">Tage, an denen du den Tausch erwidern kannst</div></div><button class="switch ${state.swapReturn?'on':''}" id="swRet" aria-label="Rücktausch-Tage vorschlagen"></button></div>
+      <div class="opt"><span class="opt-ic">${ICON.alert}</span><div class="grow"><b>10 h Ruhezeit ignorieren</b><div class="muted">Auch Tausche mit kürzerer Pause zeigen</div></div><button class="switch ${state.ignoreRest?'on':''}" id="swRest" aria-label="Ruhezeit ignorieren"></button></div>
+    </div>
     <div id="swRes"></div>`;
   $('#swDays') && ($('#swDays').onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; state.swapDay = +b.dataset.d; save(); renderSwap(main, m); });
   $('#swWant').onclick = e => {
