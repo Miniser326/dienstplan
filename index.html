@@ -138,6 +138,15 @@ nav.tabs button.active{color:var(--accent);background:var(--accent-soft)}
 .swapbox{background:var(--surface);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow);display:grid;gap:8px}
 .swline{display:flex;align-items:center;gap:8px}.swline>span:first-child{min-width:70px;font-weight:600}
 .swline .arrow{color:var(--muted)}
+.rd-none{display:block;width:100%;padding:10px 12px;border-radius:12px;background:var(--surface);box-shadow:var(--shadow);font-weight:600;text-align:center;border:2px solid transparent}
+.rd-none.active,.rd-tile.active{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,var(--surface))}
+.rd-month{display:flex;justify-content:space-between;align-items:baseline;margin:16px 2px 8px;font-weight:700}
+.rd-month span{font-size:12px;font-weight:600;color:var(--muted)}
+.rd-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.rd-tile{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px 9px;border-radius:12px;background:var(--surface);box-shadow:var(--shadow);border:2px solid transparent}
+.rd-tile .wd{font-size:11px;color:var(--muted);font-weight:600}
+.rd-tile.we .wd{color:#f87171}
+.rd-tile .dn{font-size:17px;font-weight:800;line-height:1.1}
 .optbox{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
 .opt{display:flex;align-items:center;gap:12px;padding:11px 14px}
 .opt+.opt{border-top:1px solid var(--line)}
@@ -1206,34 +1215,51 @@ function renderSwap(main, m){
   const note = blocked.length ? `<p class="hint">${blocked.length} weitere ${blocked.length === 1 ? 'Kollege passt' : 'Kollegen passen'} nur ohne 10 h Ruhezeit.</p>` : '';
   if (!res.length){ box.innerHTML = head + `<div class="empty-state" style="padding:24px 10px"><p>Niemand passt zu deiner Auswahl.</p></div>` + note; return; }
   box.innerHTML = head + `<div class="list">${res.map((c, i) => {
-    const rd = state.swapReturn ? (c.rd = returnDays(m, me, c)) : null;
+    // Rücktausch ergibt nur Sinn, wenn der Kollege aus seinem Frei kommt (bei Dienst-gegen-Dienst ist der Tausch schon ausgeglichen)
+    const rd = state.swapReturn && !c.theirs ? (c.rd = returnDays(m, me, c)) : null;
     return `<button class="row swcand" data-i="${i}" style="text-align:left;align-items:flex-start"><div class="mini-avatar">${esc(initials(c.o))}</div>
       <div class="grow"><b>${esc(c.o.last)}</b> ${esc(c.o.first)}${c.o.gipser ? '<span class="gtag">G</span>' : ''}
         ${rd ? `<div class="retline">${rd.length ? nearest(rd, dateOf(m, d), 6).map(r => `<span class="rd">${WD[r.dt.getDay()]} ${r.e}.${r.mm.key !== m.key ? pad(r.mm.month) + '.' : ''} ${esc(r.code)}</span>`).join('') + (rd.length > 6 ? `<span class="rd more">+${rd.length - 6}</span>` : '') : '<span class="muted">kein Rücktausch-Tag</span>'}</div>` : ''}</div>
       ${c.theirs ? pill(c.theirs, true) : '<span class="free">frei</span>'}</button>`; }).join('')}</div>` + note;
   box.querySelector('.list').onclick = e => { const b = e.target.closest('[data-i]'); if (b) openSwapSheet(m, me, d, res[+b.dataset.i]); };
 }
+/* Nachricht an den Kollegen – Dienst gegen Dienst am selben Tag oder Kollege kommt aus dem Frei */
+function swapMessage(m, d, mine, o, theirs, r){
+  const day = `${WD_LONG[dateOf(m, d).getDay()]}, ${d}. ${MONTHS[m.month-1]}`;
+  const name = o.first || o.last;
+  if (theirs) return `Hey ${name}, ich bräuchte am ${day} deinen ${theirs}. Könntest du dafür meinen ${mine} übernehmen?`;
+  return `Hey ${name}, ich bräuchte am ${day} frei – könntest du meinen ${mine} übernehmen? ` +
+    (r ? `Ich könnte dir z.B. alternativ deinen Dienst am ${WD_LONG[r.dt.getDay()]}, ${r.e}. ${MONTHS[r.mm.month-1]} (${r.code}) abnehmen.`
+       : `Ich könnte dir dafür z.B. alternativ an einem anderen Tag einen Dienst abnehmen.`);
+}
 function openSwapSheet(m, me, d, c){
   const dt = dateOf(m, d), mine = me.shifts[d] || '', o = c.o, theirs = c.theirs;
-  const rd = c.rd || returnDays(m, me, c);
+  const withReturn = state.swapReturn && !theirs;
+  const rd = withReturn ? (c.rd || returnDays(m, me, c)) : [];
   let pick = null;
+  const byMonth = {}; rd.forEach((r, i) => (byMonth[r.mm.key] = byMonth[r.mm.key] || []).push(i));
+  const rdHtml = () => `<p class="hint" style="margin-top:0">${esc(o.first || o.last)} kommt am ${d}. aus dem Frei. An diesen Tagen bist du frei und könntest im Gegenzug ${esc(o.first || o.last)}s Dienst übernehmen:</p>
+    <button class="rd-none active" data-r="">Kein Rücktausch</button>
+    ${Object.keys(byMonth).sort().map(k => `<div class="rd-month">${esc(state.months[k].label)} <span>${byMonth[k].length} ${byMonth[k].length === 1 ? 'Tag' : 'Tage'}</span></div>
+      <div class="rd-grid">${byMonth[k].map(i => { const r = rd[i], we = [0,6].includes(r.dt.getDay());
+        return `<button class="rd-tile ${we ? 'we' : ''}" data-r="${i}"><span class="wd">${WD[r.dt.getDay()]}</span><span class="dn">${r.e}.</span>${pill(r.code, true)}</button>`; }).join('')}</div>`).join('')}`;
   const shown = x => x ? pill(x, true) : '<span class="free">frei</span>';
   const draw = body => {
     body.innerHTML = `<div class="swapbox"><div class="muted">${esc(fmtDate(dt))}</div>
         <div class="swline"><span>Du</span>${shown(mine)}<span class="arrow">→</span>${shown(theirs)}</div>
         <div class="swline"><span>${esc(o.first || o.last)}</span>${shown(theirs)}<span class="arrow">→</span>${shown(mine)}</div></div>
-      <div class="section-title">Rücktausch (optional)</div>
-      ${rd.length ? `<p class="hint" style="margin-top:0">An diesen Tagen bist du frei und könntest ${esc(o.first || o.last)}s Dienst übernehmen:</p>
-        <div class="chips wrap" id="rdl"><button class="chip ${pick===null?'active':''}" data-r="">Kein Rücktausch</button>${rd.map((r, i) => `<button class="chip ${pick===i?'active':''}" data-r="${i}">${WD[r.dt.getDay()]} ${r.e}.${pad(r.mm.month)}. · ${esc(r.code)}</button>`).join('')}</div>`
-        : '<p class="hint" style="margin-top:0">Kein passender Tag gefunden (in den eingelesenen Monaten).</p>'}
+      ${withReturn ? `<div class="section-title">Rücktausch (optional)</div>
+        ${rd.length ? `<div id="rdl">${rdHtml()}</div>` : '<p class="hint" style="margin-top:0">Kein passender Tag gefunden (in den eingelesenen Monaten).</p>'}` : ''}
       <button class="btn block" id="swShare" style="margin-top:16px">Anfrage senden…</button>
       <button class="btn secondary block" id="swApply" style="margin-top:8px">${ICON.swap} Tausch in meinen Plan eintragen</button>
       <p class="hint">„Eintragen“ ändert nur die Ansicht auf deinem Handy – den offiziellen Tausch musst du wie gewohnt beantragen.</p>`;
-    const l = body.querySelector('#rdl'); if (l) l.onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; pick = b.dataset.r === '' ? null : +b.dataset.r; draw(body); };
+    const l = body.querySelector('#rdl'); if (l) l.onclick = e => {
+      const b = e.target.closest('[data-r]'); if (!b) return; pick = b.dataset.r === '' ? null : +b.dataset.r;
+      l.querySelectorAll('[data-r]').forEach(x => x.classList.toggle('active', x === b));
+      const ap = body.querySelector('#swApply'); ap.innerHTML = `${ICON.swap} ${pick === null ? 'Tausch' : 'Tausch + Rücktausch'} in meinen Plan eintragen`;
+    };
     body.querySelector('#swShare').onclick = async () => {
-      const r = pick !== null ? rd[pick] : null;
-      let text = `Hallo ${o.first || o.last}, hättest du Lust auf einen Diensttausch? Am ${WD_LONG[dt.getDay()]}, ${d}. ${MONTHS[m.month-1]} würde ich dir meinen ${mine} geben und ${theirs ? `deinen ${theirs} übernehmen` : 'dafür frei haben'}.`;
-      if (r) text += ` Im Gegenzug übernehme ich am ${WD_LONG[r.dt.getDay()]}, ${r.e}. ${MONTHS[r.mm.month-1]} deinen ${r.code}.`;
+      const text = swapMessage(m, d, mine, o, theirs, pick !== null ? rd[pick] : null);
       if (navigator.share){ try { await navigator.share({text}); } catch(e){} }
       else { try { await navigator.clipboard.writeText(text); toast('Text kopiert'); } catch(e){ toast('Teilen nicht möglich'); } }
     };
