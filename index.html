@@ -130,6 +130,14 @@ nav.tabs button.active{color:var(--accent);background:var(--accent-soft)}
 .toggle-line{display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:13px;color:var(--muted);margin:0 4px 8px}
 .gtag{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;background:#dfdf00;color:#3a3a00;font-size:11px;font-weight:800;vertical-align:middle;margin-left:6px}
 .toggle-line .gtag{margin:0 2px 0 0}
+.chip.daychip{flex-direction:column;gap:3px;padding:6px 10px;border-radius:14px}
+.chip.daychip span{font-size:12px}
+.retline{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.rd{font-size:11px;padding:2px 7px;border-radius:8px;background:var(--line);color:var(--text);font-weight:600}
+.rd.more{color:var(--muted)}
+.swapbox{background:var(--surface);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow);display:grid;gap:8px}
+.swline{display:flex;align-items:center;gap:8px}.swline>span:first-child{min-width:70px;font-weight:600}
+.swline .arrow{color:var(--muted)}
 .switch{position:relative;width:40px;height:24px;border-radius:12px;background:var(--line);transition:.2s;flex:none}
 .switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .switch.on{background:var(--accent)}
@@ -253,6 +261,7 @@ ol.steps li{margin-bottom:8px}
 <nav class="tabs">
   <button data-tab="person" class="active"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Person</button>
   <button data-tab="day"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Tag</button>
+  <button data-tab="swap"><svg viewBox="0 0 24 24"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>Tausch</button>
   <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>Einstellungen</button>
 </nav>
 <button class="fab hidden" id="fab" aria-label="Dienstplan-PDF hinzufügen"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>PDF</button>
@@ -928,6 +937,7 @@ function render(){
   if (state.tab === 'settings') return renderSettings(main);
   if (!m) return renderEmpty(main);
   if (state.tab === 'day') return renderDay(main, m);
+  if (state.tab === 'swap') return renderSwap(main, m);
   if (state.personOverview) return renderPeopleOverview(main, m);
   return renderPerson(main, m);
 }
@@ -1085,6 +1095,146 @@ function openEditSheet(m, p, d){
     };
   };
   openSheet(`Dienst ändern`, '', drawMain, true);
+}
+
+/* ================= Diensttausch: Tauschpartner finden =================
+   Ruhezeit: zwischen zwei Diensten müssen mind. 10 Stunden liegen (abschaltbar).
+   Geprüft wird über Monatsgrenzen hinweg, soweit die Nachbarmonate eingelesen sind. */
+const REST_H = 10, DAY_MS = 864e5;
+const monthKeyOf = dt => dt.getFullYear() + '-' + pad(dt.getMonth()+1);
+const dateOf = (m, d) => new Date(m.year, m.month-1, d);
+const addDays = (dt, n) => new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + n);
+const ovKey = (pid, dt) => pid + '|' + monthKeyOf(dt) + '|' + dt.getDate();
+const isWork = c => !!(c && shiftTime(c));            // echter Dienst mit bekannter Uhrzeit
+function codeOn(pid, dt, ov){                         // Dienst einer Person an einem Datum (null = Monat/Person unbekannt)
+  const k = ovKey(pid, dt); if (ov && ov.has(k)) return ov.get(k);
+  const mm = state.months[monthKeyOf(dt)]; const p = mm && personById(mm, pid);
+  return p ? (p.shifts[dt.getDate()] || '') : null;
+}
+function shiftSpan(dt, c){
+  const t = shiftTime(c); if (!t) return null;
+  const at = hm => { const [h, mi] = hm.split(':').map(Number); return new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), h, mi).getTime(); };
+  const s = at(t[0]); let e = at(t[1]); if (e <= s) e += DAY_MS;
+  return {s, e};
+}
+function restOk(pid, dt, ov){                         // hält der Dienst an dt die Ruhezeit zu Vortag und Folgetag ein?
+  if (state.ignoreRest) return true;
+  const cur = shiftSpan(dt, codeOn(pid, dt, ov)); if (!cur) return true;
+  const pv = addDays(dt, -1), nx = addDays(dt, 1);
+  const a = shiftSpan(pv, codeOn(pid, pv, ov)), b = shiftSpan(nx, codeOn(pid, nx, ov));
+  return !(a && cur.s - a.e < REST_H * 36e5) && !(b && b.s - cur.e < REST_H * 36e5);
+}
+const fmtDate = dt => `${WD[dt.getDay()]}, ${dt.getDate()}. ${MONTHS[dt.getMonth()].slice(0,3)}.`;
+function swapCandidates(m, me, d){
+  const dt = dateOf(m, d), mine = me.shifts[d] || '', want = state.swapWant || [];
+  const res = [], blocked = [];
+  for (const o of m.people){
+    if (o.id === me.id) continue;
+    if (state.onlyGipser && !o.gipser && m.people.some(p => p.gipser)) continue;
+    const theirs = o.shifts[d] || '';
+    if (theirs === mine) continue;
+    const ok = !want.length ? isWork(theirs)
+      : (want.includes(FREE_KEY) && !theirs) || (isWork(theirs) && want.includes(groupKey(theirs)));
+    if (!ok) continue;
+    const ov = new Map([[ovKey(me.id, dt), theirs], [ovKey(o.id, dt), mine]]);
+    (restOk(me.id, dt, ov) && restOk(o.id, dt, ov) ? res : blocked).push({o, theirs, ov});
+  }
+  res.sort((a,b) => (!a.theirs) - (!b.theirs) || sortCodes(a.theirs, b.theirs) || a.o.last.localeCompare(b.o.last, 'de'));
+  return {res, blocked};
+}
+/* Rücktausch: Tage, an denen der Kollege Dienst hat und ich frei bin (kein Urlaub/FB) – ich übernehme seinen Dienst */
+function returnDays(m, me, c){
+  const t = today(), from = new Date(t.y, t.m-1, t.d), swapDt = dateOf(m, state.swapDay);
+  const out = [];
+  for (const k of monthKeys()){
+    const mm = state.months[k];
+    for (let e = 1; e <= daysIn(mm); e++){
+      const dt = dateOf(mm, e); if (dt < from || dt.getTime() === swapDt.getTime()) continue;
+      const myC = codeOn(me.id, dt, c.ov), theirC = codeOn(c.o.id, dt, c.ov);
+      if (myC !== '' || !isWork(theirC)) continue;
+      const ov = new Map(c.ov); ov.set(ovKey(me.id, dt), theirC); ov.set(ovKey(c.o.id, dt), '');
+      if (restOk(me.id, dt, ov) && restOk(me.id, swapDt, ov)) out.push({mm, e, dt, code: theirC});
+    }
+  }
+  return out;
+}
+const nearest = (rd, dt, n) => [...rd].sort((a,b) => Math.abs(a.dt - dt) - Math.abs(b.dt - dt)).slice(0, n).sort((a,b) => a.dt - b.dt);
+function renderSwap(main, m){
+  const me = personById(m, state.defaultPerson);
+  if (!me){
+    main.innerHTML = `<div class="empty-state"><p>Für den Diensttausch muss die App wissen, wer du bist.</p><button class="btn" id="whoBtn">Mich auswählen</button></div>`;
+    $('#whoBtn').onclick = () => openPersonSheet(true); return;
+  }
+  const t = today(), from = new Date(t.y, t.m-1, t.d);
+  const myDays = Object.keys(me.shifts).map(Number).filter(d => isWork(me.shifts[d]) && dateOf(m, d) >= from).sort((a,b) => a-b);
+  if (state.swapMonth !== m.key || !myDays.includes(state.swapDay)){ state.swapMonth = m.key; state.swapDay = null; }
+  const groups = [...new Set(m.people.flatMap(p => Object.values(p.shifts)).filter(isWork).map(groupKey))].sort(sortCodes);
+  const want = state.swapWant = (state.swapWant || []).filter(w => w === FREE_KEY || groups.includes(w));
+  main.innerHTML = `<div class="section-title">1. Welchen Dienst möchtest du abgeben?</div>
+    ${myDays.length ? `<div class="chips" id="swDays">${myDays.map(d => `<button class="chip daychip ${d===state.swapDay?'active':''}" data-d="${d}"><span>${WD[dow(m,d)]} ${d}.</span>${pill(me.shifts[d], true)}</button>`).join('')}</div>`
+      : `<p class="hint">Im ${esc(m.label)} hast du keine kommenden Dienste. Wechsle oben den Monat.</p>`}
+    <div class="section-title">2. Was möchtest du stattdessen?</div>
+    <div class="chips wrap" id="swWant"><button class="chip ${!want.length?'active':''}" data-w="">Alle Dienste</button><button class="chip ${want.includes(FREE_KEY)?'active':''}" data-w="${FREE_KEY}">Frei</button>${groups.map(g => `<button class="chip ${want.includes(g)?'active':''}" data-w="${esc(g)}">${esc(chipLabel(g))}</button>`).join('')}</div>
+    ${m.people.some(p => p.gipser) ? `<div class="toggle-line"><span><span class="gtag">G</span> Nur Gipser anzeigen</span><button class="switch ${state.onlyGipser?'on':''}" id="swGip" aria-label="Nur Gipser anzeigen"></button></div>` : ''}
+    <div class="toggle-line"><span>Tage zum Zurücktauschen vorschlagen</span><button class="switch ${state.swapReturn?'on':''}" id="swRet" aria-label="Rücktausch-Tage vorschlagen"></button></div>
+    <div class="toggle-line"><span>10 h Ruhezeit ignorieren</span><button class="switch ${state.ignoreRest?'on':''}" id="swRest" aria-label="Ruhezeit ignorieren"></button></div>
+    <div id="swRes"></div>`;
+  $('#swDays') && ($('#swDays').onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; state.swapDay = +b.dataset.d; save(); renderSwap(main, m); });
+  $('#swWant').onclick = e => {
+    const b = e.target.closest('[data-w]'); if (!b) return; const w = b.dataset.w;
+    state.swapWant = !w ? [] : want.includes(w) ? want.filter(x => x !== w) : want.concat(w);
+    save(); renderSwap(main, m);
+  };
+  $('#swGip') && ($('#swGip').onclick = () => { state.onlyGipser = !state.onlyGipser; save(); renderSwap(main, m); });
+  $('#swRet').onclick =() => { state.swapReturn = !state.swapReturn; save(); renderSwap(main, m); };
+  $('#swRest').onclick = () => { state.ignoreRest = !state.ignoreRest; save(); renderSwap(main, m); };
+  const box = $('#swRes'); const d = state.swapDay;
+  if (!d){ box.innerHTML = myDays.length ? '<p class="hint">Tippe oben auf den Dienst, den du tauschen möchtest.</p>' : ''; return; }
+  const {res, blocked} = swapCandidates(m, me, d);
+  const head = `<div class="section-title">Passende Kollegen am ${esc(fmtDate(dateOf(m, d)))} (${res.length})</div>`;
+  const note = blocked.length ? `<p class="hint">${blocked.length} weitere ${blocked.length === 1 ? 'Kollege passt' : 'Kollegen passen'} nur ohne 10 h Ruhezeit.</p>` : '';
+  if (!res.length){ box.innerHTML = head + `<div class="empty-state" style="padding:24px 10px"><p>Niemand passt zu deiner Auswahl.</p></div>` + note; return; }
+  box.innerHTML = head + `<div class="list">${res.map((c, i) => {
+    const rd = state.swapReturn ? (c.rd = returnDays(m, me, c)) : null;
+    return `<button class="row swcand" data-i="${i}" style="text-align:left;align-items:flex-start"><div class="mini-avatar">${esc(initials(c.o))}</div>
+      <div class="grow"><b>${esc(c.o.last)}</b> ${esc(c.o.first)}${c.o.gipser ? '<span class="gtag">G</span>' : ''}
+        ${rd ? `<div class="retline">${rd.length ? nearest(rd, dateOf(m, d), 6).map(r => `<span class="rd">${WD[r.dt.getDay()]} ${r.e}.${r.mm.key !== m.key ? pad(r.mm.month) + '.' : ''} ${esc(r.code)}</span>`).join('') + (rd.length > 6 ? `<span class="rd more">+${rd.length - 6}</span>` : '') : '<span class="muted">kein Rücktausch-Tag</span>'}</div>` : ''}</div>
+      ${c.theirs ? pill(c.theirs, true) : '<span class="free">frei</span>'}</button>`; }).join('')}</div>` + note;
+  box.querySelector('.list').onclick = e => { const b = e.target.closest('[data-i]'); if (b) openSwapSheet(m, me, d, res[+b.dataset.i]); };
+}
+function openSwapSheet(m, me, d, c){
+  const dt = dateOf(m, d), mine = me.shifts[d] || '', o = c.o, theirs = c.theirs;
+  const rd = c.rd || returnDays(m, me, c);
+  let pick = null;
+  const shown = x => x ? pill(x, true) : '<span class="free">frei</span>';
+  const draw = body => {
+    body.innerHTML = `<div class="swapbox"><div class="muted">${esc(fmtDate(dt))}</div>
+        <div class="swline"><span>Du</span>${shown(mine)}<span class="arrow">→</span>${shown(theirs)}</div>
+        <div class="swline"><span>${esc(o.first || o.last)}</span>${shown(theirs)}<span class="arrow">→</span>${shown(mine)}</div></div>
+      <div class="section-title">Rücktausch (optional)</div>
+      ${rd.length ? `<p class="hint" style="margin-top:0">An diesen Tagen bist du frei und könntest ${esc(o.first || o.last)}s Dienst übernehmen:</p>
+        <div class="chips wrap" id="rdl"><button class="chip ${pick===null?'active':''}" data-r="">Kein Rücktausch</button>${rd.map((r, i) => `<button class="chip ${pick===i?'active':''}" data-r="${i}">${WD[r.dt.getDay()]} ${r.e}.${pad(r.mm.month)}. · ${esc(r.code)}</button>`).join('')}</div>`
+        : '<p class="hint" style="margin-top:0">Kein passender Tag gefunden (in den eingelesenen Monaten).</p>'}
+      <button class="btn block" id="swShare" style="margin-top:16px">Anfrage senden…</button>
+      <button class="btn secondary block" id="swApply" style="margin-top:8px">${ICON.swap} Tausch in meinen Plan eintragen</button>
+      <p class="hint">„Eintragen“ ändert nur die Ansicht auf deinem Handy – den offiziellen Tausch musst du wie gewohnt beantragen.</p>`;
+    const l = body.querySelector('#rdl'); if (l) l.onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; pick = b.dataset.r === '' ? null : +b.dataset.r; draw(body); };
+    body.querySelector('#swShare').onclick = async () => {
+      const r = pick !== null ? rd[pick] : null;
+      let text = `Hallo ${o.first || o.last}, hättest du Lust auf einen Diensttausch? Am ${WD_LONG[dt.getDay()]}, ${d}. ${MONTHS[m.month-1]} würde ich dir meinen ${mine} geben und ${theirs ? `deinen ${theirs} übernehmen` : 'dafür frei haben'}.`;
+      if (r) text += ` Im Gegenzug übernehme ich am ${WD_LONG[r.dt.getDay()]}, ${r.e}. ${MONTHS[r.mm.month-1]} deinen ${r.code}.`;
+      if (navigator.share){ try { await navigator.share({text}); } catch(e){} }
+      else { try { await navigator.clipboard.writeText(text); toast('Text kopiert'); } catch(e){ toast('Teilen nicht möglich'); } }
+    };
+    body.querySelector('#swApply').onclick = () => {
+      const r = pick !== null ? rd[pick] : null;
+      setEdit(m, me.id, d, theirs); setEdit(m, o.id, d, mine);
+      if (r){ setEdit(r.mm, me.id, r.e, r.code); setEdit(r.mm, o.id, r.e, ''); applyEdits(r.mm); }
+      applyEdits(m); save(); closeSheet(); state.swapDay = null; render();
+      toast(`Eingetragen: ${d}. ${theirs || 'frei'}${r ? ` · ${r.e}.${pad(r.mm.month)}. ${r.code}` : ''}`);
+    };
+  };
+  openSheet(`Tausch mit ${fullName(o)}`, '', draw, true);
 }
 
 /* ================= Übersicht aller Kollegen (2. Tipp auf "Person") ================= */
