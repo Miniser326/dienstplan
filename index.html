@@ -345,6 +345,162 @@ ol.steps li{margin-bottom:8px}
 .loading{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:rgba(2,6,23,.4)}
 .spinner{width:44px;height:44px;border-radius:50%;border:4px solid rgba(255,255,255,.3);border-top-color:#fff;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+/* ===== Funktionen erklärt: kleine animierte Vorschauen (nur Platzhalter, keine echten Namen) ===== */
+.help-card{background:var(--surface);border-radius:16px;box-shadow:var(--shadow);padding:10px;margin-bottom:12px}
+.help-card h4{margin:10px 4px 3px;font-size:15px;display:flex;align-items:center;gap:8px}
+.help-card h4 .n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:800}
+.help-card p{margin:0 4px 4px;font-size:13px;color:var(--muted);line-height:1.45}
+.demo{position:relative;height:150px;border-radius:12px;background:var(--bg);border:1px solid var(--line);overflow:hidden;font-size:10px;color:var(--text)}
+.demo *{animation-duration:var(--dur,5s);animation-iteration-count:infinite;animation-timing-function:ease-in-out;animation-fill-mode:both;animation-play-state:paused}
+.demo.play *{animation-play-state:running}
+@media (prefers-reduced-motion:reduce){.demo *{animation:none!important}}
+.dm-f{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:color-mix(in srgb,var(--accent) 30%,transparent);border:2px solid var(--accent);z-index:9;opacity:0;pointer-events:none}
+.dm-sk{display:block;height:6px;border-radius:3px;background:var(--line)}
+.dm-p{display:inline-grid;place-items:center;min-width:26px;height:15px;padding:0 4px;border-radius:5px;font-size:9px;font-style:normal;font-weight:800;color:#fff;background:hsl(var(--h),62%,42%)}
+.dm-cal{position:absolute;left:8%;right:8%;top:32px;display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.dm-c{height:22px;border-radius:6px;background:var(--surface);display:grid;place-items:center;position:relative}
+.dm-c.we{background:color-mix(in srgb,var(--surface) 60%,transparent)}
+.dm-row{display:flex;align-items:center;gap:7px;height:24px;padding:0 8px;border-radius:8px;background:var(--surface);box-sizing:border-box}
+.dm-av{width:14px;height:14px;border-radius:50%;background:var(--surface2);flex:none}
+.dm-chip{display:inline-grid;place-items:center;height:20px;padding:0 8px;border-radius:999px;background:var(--surface);font-size:10px;font-weight:700;box-sizing:border-box}
+.dm-title{position:absolute;left:0;right:0;top:9px;height:14px;text-align:center;font-size:11px;font-weight:800}
+.dm-g{display:inline-grid;place-items:center;width:12px;height:12px;border-radius:3px;background:#dfdf00;color:#3a3a00;font-size:8px;font-weight:900}
+/* 1 PDF einlesen */
+.d1-fab{position:absolute;right:10px;bottom:10px;width:64px;height:28px;border-radius:999px;background:var(--accent);color:var(--accent-text);font-size:11px;font-weight:800;display:grid;place-items:center;animation-name:d1fab}
+@keyframes d1fab{0%,12%{transform:none}15%{transform:scale(.88)}19%,100%{transform:none}}
+.d1-doc{position:absolute;left:50%;top:44px;width:34px;height:42px;margin-left:-17px;border-radius:5px;background:#fff;box-shadow:var(--shadow);display:grid;place-items:end center;padding-bottom:6px;box-sizing:border-box;animation-name:d1doc}
+.d1-doc b{font-size:8px;color:#fff;background:#dc2626;padding:1px 3px;border-radius:3px}
+@keyframes d1doc{0%,18%{opacity:0;transform:translate(110px,60px) scale(.4)}30%,40%{opacity:1;transform:none}46%,100%{opacity:0;transform:scale(.6)}}
+.d1-bg{position:absolute;inset:0;animation-name:d1bg}
+@keyframes d1bg{0%,40%{opacity:1}46%,92%{opacity:0}98%,100%{opacity:1}}
+.d1-list{position:absolute;left:10%;right:10%;top:14px;display:grid;gap:5px;animation-name:d1list}
+@keyframes d1list{0%,44%{opacity:0;transform:translateY(16px)}50%,90%{opacity:1;transform:none}96%,100%{opacity:0}}
+.d1-h{font-size:10.5px;font-weight:800;margin-left:2px;height:14px}
+.d1-me{animation-name:d1me}
+@keyframes d1me{0%,66%{background:var(--surface)}70%,100%{background:var(--accent-soft)}}
+.d1-ok{margin-left:auto;color:var(--accent);font-weight:900;font-size:12px;animation-name:d1ok}
+@keyframes d1ok{0%,68%{opacity:0}72%,100%{opacity:1}}
+.d1-f{animation-name:d1f}
+@keyframes d1f{0%{opacity:0;left:calc(100% - 20px);top:150px}8%{opacity:1;left:calc(100% - 42px);top:126px;transform:none}13%{transform:scale(.7)}17%{transform:none;opacity:1}23%{opacity:0;left:calc(100% - 42px);top:126px}55%{opacity:0;left:56%;top:84px}60%{opacity:1;left:50%;top:76px;transform:none}65%{transform:scale(.7)}69%{transform:none;opacity:1}78%,100%{opacity:0;left:50%;top:76px}}
+/* 2 Monat wechseln */
+.d2-a,.d2-b{position:absolute;left:0;right:0}
+.d2-a{animation-name:d2a}.d2-b{animation-name:d2b}
+@keyframes d2a{0%,33%{opacity:1}43%,92%{opacity:0}100%{opacity:1}}
+@keyframes d2b{0%,33%{opacity:0}43%,92%{opacity:1}100%{opacity:0}}
+.d2-g1{animation-name:d2g1}.d2-g2{animation-name:d2g2}
+@keyframes d2g1{0%,22%{transform:none;opacity:1}44%{transform:translateX(-110%);opacity:0}92%{transform:translateX(-110%);opacity:0}93%{transform:none;opacity:0}100%{transform:none;opacity:1}}
+@keyframes d2g2{0%,22%{transform:translateX(110%);opacity:0}44%,88%{transform:none;opacity:1}95%,100%{transform:none;opacity:0}}
+.d2-f{animation-name:d2f}
+@keyframes d2f{0%,8%{opacity:0;left:80%;top:84px}14%{opacity:1;left:80%;top:84px}22%{left:78%;opacity:1}44%{left:22%;opacity:1}52%,100%{opacity:0;left:22%;top:84px}}
+/* 3 Dienst ändern */
+.d3-cell{animation-name:d3cell}
+@keyframes d3cell{0%,10%{box-shadow:none}13%,55%{box-shadow:0 0 0 2px var(--accent)}60%,100%{box-shadow:none}}
+.d3-old,.d3-new{position:absolute}
+.d3-old{animation-name:d3old}.d3-new,.d3-dot{animation-name:d3new}
+@keyframes d3old{0%,58%{opacity:1}62%,94%{opacity:0}100%{opacity:1}}
+@keyframes d3new{0%,58%{opacity:0}62%,94%{opacity:1}100%{opacity:0}}
+.d3-dot{position:absolute;top:2px;right:2px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.d3-sheet{position:absolute;left:0;right:0;bottom:0;height:62px;padding:10px 12px;box-sizing:border-box;background:var(--surface);border-radius:14px 14px 0 0;box-shadow:0 -4px 16px rgba(0,0,0,.18);animation-name:d3sheet}
+@keyframes d3sheet{0%,16%{transform:translateY(105%)}26%,48%{transform:none}56%,100%{transform:translateY(105%)}}
+.d3-chips{display:flex;gap:5px;margin-top:10px}
+.d3-chips .dm-chip{width:34px;padding:0;background:var(--surface2)}
+.d3-chips .d3-pick{animation-name:d3pick}
+@keyframes d3pick{0%,40%{background:var(--surface2);color:var(--text)}43%,56%{background:var(--accent);color:var(--accent-text)}60%,100%{background:var(--surface2);color:var(--text)}}
+.d3-f{animation-name:d3f}
+@keyframes d3f{0%,4%{opacity:0;left:46%;top:60px}9%{opacity:1;left:38%;top:25px;transform:none}12%{transform:scale(.7)}15%{transform:none;opacity:1}20%{opacity:0;left:38%;top:25px}32%{opacity:0;left:90px;top:128px}36%{opacity:1;left:68px;top:124px;transform:none}41%{transform:scale(.7)}44%{transform:none;opacity:1}52%,100%{opacity:0;left:68px;top:124px}}
+/* 4 Abteilungskalender filtern */
+.d4-chips{position:absolute;left:10px;top:10px;display:flex;gap:5px}
+.d4-chips .dm-chip{width:30px;padding:0}
+.d4-chips .d4-all{width:40px;animation-name:d4all}
+.d4-chips .d4-7{animation-name:d4seven}
+@keyframes d4all{0%,18%{background:var(--accent);color:var(--accent-text)}22%,88%{background:var(--surface);color:var(--text)}92%,100%{background:var(--accent);color:var(--accent-text)}}
+@keyframes d4seven{0%,18%{background:var(--surface);color:var(--text)}22%,88%{background:var(--accent);color:var(--accent-text)}92%,100%{background:var(--surface);color:var(--text)}}
+.d4-r{position:absolute;left:10px;right:10px}
+.d4-r .dm-p{margin-left:auto}
+.d4-out{animation-name:d4out}
+@keyframes d4out{0%,22%{opacity:1}30%,85%{opacity:0}95%,100%{opacity:1}}
+.d4-up{animation-name:d4up}
+@keyframes d4up{0%,24%{transform:none}34%,85%{transform:translateY(-56px)}95%,100%{transform:none}}
+.d4-f{animation-name:d4f}
+@keyframes d4f{0%,6%{opacity:0;left:130px;top:60px}12%{opacity:1;left:105px;top:20px;transform:none}17%{transform:scale(.7)}21%{transform:none;opacity:1}28%,100%{opacity:0;left:105px;top:20px}}
+/* 5 Mit dir im Dienst */
+.d5-card{position:absolute;left:10px;right:10px;top:10px;background:var(--surface);border-radius:10px;padding:0 10px 4px}
+.d5-h{display:flex;align-items:center;height:28px;font-size:10.5px}
+.d5-h span{margin-left:auto;color:var(--muted);font-size:9.5px}
+.d5-r{display:flex;align-items:center;gap:7px;height:21px;border-top:1px solid var(--line);animation-name:d5r}
+.d5-r .dm-p{flex:none}
+.d5-t{margin-left:auto;color:var(--muted);font-size:9px}
+@keyframes d5r{0%,18%{opacity:0;transform:translateY(-6px)}30%,88%{opacity:1;transform:none}95%,100%{opacity:0}}
+.d5-f{animation-name:d5f}
+@keyframes d5f{0%,4%{opacity:0;left:60%;top:50px}9%{opacity:1;left:50%;top:24px;transform:none}13%{transform:scale(.7)}17%{transform:none;opacity:1}24%,100%{opacity:0;left:50%;top:24px}}
+/* 6 Diensttausch */
+.d6-days{position:absolute;left:10px;top:10px;display:flex;gap:5px}
+.d6-days .dm-chip{width:84px;height:24px;padding:0;display:flex;justify-content:center;gap:5px}
+.d6-days .d6-pick{animation-name:d6pick}
+@keyframes d6pick{0%,10%{background:var(--surface);color:var(--text)}14%,92%{background:var(--accent);color:var(--accent-text)}96%,100%{background:var(--surface);color:var(--text)}}
+.d6-r{position:absolute;left:10px;right:10px;animation-name:d6r}
+.d6-r .dm-p{margin-left:auto}
+@keyframes d6r{0%,16%{opacity:0;transform:translateX(20px)}26%,92%{opacity:1;transform:none}97%,100%{opacity:0}}
+.d6-hit{animation-name:d6r,d6hit}
+@keyframes d6hit{0%,38%{background:var(--surface)}42%,92%{background:var(--accent-soft)}97%,100%{background:var(--surface)}}
+.d6-msg{position:absolute;right:10px;bottom:8px;max-width:72%;padding:6px 9px;border-radius:10px 10px 2px 10px;background:#dcf8c6;color:#111;font-size:10px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.2);animation-name:d6msg}
+@keyframes d6msg{0%,48%{opacity:0;transform:translateY(12px) scale(.9)}56%,90%{opacity:1;transform:none}96%,100%{opacity:0}}
+.d6-f{animation-name:d6f}
+@keyframes d6f{0%,3%{opacity:0;left:170px;top:50px}7%{opacity:1;left:141px;top:22px;transform:none}10%{transform:scale(.7)}13%{transform:none;opacity:1}19%{opacity:0;left:141px;top:22px}30%{opacity:0;left:55%;top:70px}35%{opacity:1;left:45%;top:56px;transform:none}39%{transform:scale(.7)}42%{transform:none;opacity:1}48%,100%{opacity:0;left:45%;top:56px}}
+/* 7 Stunden & Statistik */
+.d7-tile{position:absolute;left:10px;top:10px;width:110px;height:44px;border-radius:10px;background:var(--accent-soft);padding:6px 9px;box-sizing:border-box;display:grid;animation-name:d7tile}
+.d7-tile b{font-size:15px;color:var(--accent);line-height:1}
+.d7-tile span{color:var(--muted);font-size:9px}
+@keyframes d7tile{0%,11%{transform:none}14%{transform:scale(.94)}18%,100%{transform:none}}
+.d7-t2{position:absolute;left:126px;top:10px;width:60px;height:44px;border-radius:10px;background:var(--surface);padding:6px 9px;box-sizing:border-box;display:grid}
+.d7-t2 b{font-size:15px;line-height:1}.d7-t2 span{color:var(--muted);font-size:9px}
+.d7-panel{position:absolute;left:10px;right:10px;bottom:8px;height:78px;border-radius:10px;background:var(--surface);padding:8px 10px;box-sizing:border-box;animation-name:d7panel}
+@keyframes d7panel{0%,18%{opacity:0;transform:translateY(20px)}28%,90%{opacity:1;transform:none}96%,100%{opacity:0}}
+.d7-bars{display:flex;align-items:flex-end;gap:6px;height:42px}
+.d7-bars i{flex:1;height:var(--v);border-radius:4px 4px 0 0;background:var(--accent);transform-origin:bottom;animation-name:d7bar}
+.d7-bars i.n{background:hsl(270,55%,55%)}
+@keyframes d7bar{0%,24%{transform:scaleY(0)}40%,90%{transform:none}96%,100%{transform:scaleY(0)}}
+.d7-lab{display:flex;justify-content:space-between;margin-top:6px;font-size:9.5px;color:var(--muted)}
+.d7-lab b{color:var(--ok)}
+.d7-f{animation-name:d7f}
+@keyframes d7f{0%,4%{opacity:0;left:90px;top:60px}8%{opacity:1;left:65px;top:32px;transform:none}12%{transform:scale(.7)}16%{transform:none;opacity:1}22%,100%{opacity:0;left:65px;top:32px}}
+/* 8 Ruhezeit */
+.d8-days{position:absolute;left:0;right:0;top:12px;display:flex;justify-content:center;align-items:center;gap:8px}
+.d8-c{width:72px;height:62px;border-radius:10px;background:var(--surface);display:grid;place-items:center;align-content:center;gap:3px;animation-name:d8ring}
+.d8-c small{font-size:8.5px;color:var(--muted)}
+@keyframes d8ring{0%,22%{box-shadow:none}28%,40%{box-shadow:0 0 0 2px var(--warn-strong)}46%{box-shadow:0 0 0 5px color-mix(in srgb,var(--warn-strong) 30%,transparent)}52%,90%{box-shadow:0 0 0 2px var(--warn-strong)}96%,100%{box-shadow:none}}
+.d8-gap{width:52px;text-align:center}
+.d8-gap i{display:block;height:2px;border-radius:1px;background:var(--line);margin-top:3px}
+.d8-h{font-weight:800;color:var(--warn);animation-name:d8h}
+@keyframes d8h{0%,22%{opacity:0}30%,90%{opacity:1}96%,100%{opacity:0}}
+.d8-warn{position:absolute;left:10px;right:10px;bottom:10px;height:44px;border-radius:10px;padding:0 10px;box-sizing:border-box;display:flex;align-items:center;gap:7px;font-weight:700;font-size:10.5px;background:color-mix(in srgb,var(--warn-strong) 14%,var(--surface));border:1px solid color-mix(in srgb,var(--warn-strong) 45%,transparent);color:var(--text);animation-name:d8warn}
+.d8-warn span{color:var(--warn);font-size:13px}
+@keyframes d8warn{0%,36%{opacity:0;transform:translateY(14px)}46%,90%{opacity:1;transform:none}96%,100%{opacity:0}}
+/* 9 Updates */
+.d9-sk{position:absolute;left:14px;right:14px;animation-name:d9sk}
+@keyframes d9sk{0%,52%{opacity:1}56%,66%{opacity:.25}72%,100%{opacity:1}}
+.d9-bar{position:absolute;left:8px;right:8px;top:8px;height:34px;border-radius:10px;background:var(--surface);box-shadow:var(--shadow);display:flex;align-items:center;gap:7px;padding:0 6px 0 10px;box-sizing:border-box;font-size:10.5px;animation-name:d9bar}
+.d9-bar .ic{color:var(--accent);font-size:13px;font-weight:900}
+.d9-btn{margin-left:auto;width:50px;height:24px;border-radius:8px;background:var(--accent);color:var(--accent-text);display:grid;place-items:center;font-weight:800;animation-name:d9btn}
+@keyframes d9bar{0%,10%{transform:translateY(-60px)}20%,50%{transform:none}58%,100%{transform:translateY(-60px)}}
+@keyframes d9btn{0%,40%{transform:none}43%{transform:scale(.88)}47%,100%{transform:none}}
+.d9-spin{position:absolute;left:50%;top:80px;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation-name:d9spin}
+@keyframes d9spin{0%,52%{opacity:0;transform:rotate(0)}56%{opacity:1}66%{opacity:1;transform:rotate(540deg)}70%,100%{opacity:0;transform:rotate(540deg)}}
+.d9-f{animation-name:d9f}
+@keyframes d9f{0%,26%{opacity:0;left:calc(100% - 20px);top:60px}33%{opacity:1;left:calc(100% - 39px);top:25px;transform:none}40%{transform:scale(.7)}44%{transform:none;opacity:1}50%,100%{opacity:0;left:calc(100% - 39px);top:25px}}
+/* 10 Hell / Dunkel */
+.d10-seg{position:absolute;left:50%;top:10px;width:160px;height:26px;margin-left:-80px;border-radius:9px;background:var(--surface);display:flex;font-weight:700;font-size:10px}
+.d10-seg span{flex:1;display:grid;place-items:center;position:relative;z-index:1}
+.d10-ind{position:absolute;top:3px;bottom:3px;left:3px;width:77px;border-radius:7px;background:var(--surface2);box-shadow:var(--shadow);animation-name:d10ind}
+@keyframes d10ind{0%,18%{transform:translateX(77px)}24%,62%{transform:none}68%,100%{transform:translateX(77px)}}
+.d10-scr{position:absolute;left:50%;top:44px;width:150px;height:96px;margin-left:-75px;border-radius:10px;border:1px solid var(--line);padding:8px;box-sizing:border-box;display:grid;gap:6px;align-content:start;animation-name:d10bg}
+.d10-card{border-radius:7px;padding:7px;display:grid;gap:5px;animation-name:d10card}
+.d10-sk{display:block;height:5px;border-radius:3px;animation-name:d10sk}
+@keyframes d10bg{0%,20%{background:#0b1020}26%,62%{background:#f4f6fb}68%,100%{background:#0b1020}}
+@keyframes d10card{0%,20%{background:#1c2340}26%,62%{background:#fff}68%,100%{background:#1c2340}}
+@keyframes d10sk{0%,20%{background:#3a4470}26%,62%{background:#d5dbe8}68%,100%{background:#3a4470}}
+.d10-f{animation-name:d10f}
+@keyframes d10f{0%,6%{opacity:0;left:calc(50% - 20px);top:60px}12%{opacity:1;left:calc(50% - 40px);top:23px;transform:none}16%{transform:scale(.7)}20%{transform:none;opacity:1}27%{opacity:0;left:calc(50% - 40px);top:23px}50%{opacity:0;left:calc(50% + 50px);top:50px}56%{opacity:1;left:calc(50% + 40px);top:23px;transform:none}61%{transform:scale(.7)}65%{transform:none;opacity:1}72%,100%{opacity:0;left:calc(50% + 40px);top:23px}}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 </head>
@@ -1031,7 +1187,7 @@ window.addEventListener('popstate', e => {
 });
 function openSheet(title, html, onMount, tall){
   const wasOpen = $('#sheet').classList.contains('open');
-  $('#sheetTitle').textContent = title; $('#sheetBody').innerHTML = html; $('#sheet').classList.toggle('tall', !!tall); $('#sheet').classList.add('open'); $('#backdrop').classList.add('open'); document.documentElement.classList.add('sheet-open'); $('#sheet').style.transform = '';
+  $('#sheetTitle').textContent = title; $('#sheetBody').innerHTML = html; $('#sheetBody').scrollTop = 0; $('#sheet').classList.toggle('tall', !!tall); $('#sheet').classList.add('open'); $('#backdrop').classList.add('open'); document.documentElement.classList.add('sheet-open'); $('#sheet').style.transform = '';
   if (!wasOpen && !sheetBackPending) history.pushState(Object.assign({}, history.state, {sheet: 1}), '');
   onMount && onMount($('#sheetBody'));
 }
@@ -1934,6 +2090,72 @@ function wipeAllData(){
     };
   });
 }
+/* ================= Funktionen erklärt (Einstellungen) ================= */
+function openHelp(){
+  const p = (t, h) => `<i class="dm-p" style="--h:${h}">${t}</i>`;
+  const H = {'6U':35, '6I':35, '6T':35, '7S':70, '8G':100, '9S':140, '10I':160, '13T':220, '13I':220, '13U':220, 'N':270};
+  const cells = codes => codes.map((c, i) => `<div class="dm-c ${i % 7 > 4 ? 'we' : ''}">${c ? p(c, H[c]) : ''}</div>`).join('');
+  const feb = ['13T','7S','','','8G','','','6U','6U','13T','','','9S','9S','','','7S','7S','','N','N','','','10I','10I','','',''];
+  const mar = ['','','8G','8G','','6U','6U','13T','13T','','','7S','','','','N','N','','','9S','9S','','6U','','','','8G','8G'];
+  const sk = (w, extra = '') => `<span class="dm-sk" style="width:${w}${extra}"></span>`;
+  const row = (w, code, cls = '', style = '') => `<div class="dm-row ${cls}" style="${style}"><span class="dm-av"></span>${sk(w)}${code ? p(code, H[code]) : ''}</div>`;
+  const editCal = ['','9S','13T','','','','','7S','7S','','','N','','','','','6U','6U','8G','',''].map((c, i) => i === 2
+    ? `<div class="dm-c d3-cell"><span class="d3-old">${p('13T', 220)}</span><span class="d3-new">${p('6U', 35)}</span><span class="d3-dot"></span></div>`
+    : `<div class="dm-c ${i % 7 > 4 ? 'we' : ''}">${c ? p(c, H[c]) : ''}</div>`).join('');
+  const demos = [
+    ['PDF einlesen', 'Unten rechts auf <b>+ PDF</b> tippen – oder die PDF in WhatsApp gedrückt halten und an „Dienstplan“ teilen. Beim ersten Mal tippst du deinen Namen an, danach zeigt die App immer zuerst deinen Plan.',
+      `<div class="demo" style="--dur:6s"><div class="d1-bg">${sk('40%', ';position:absolute;left:12px;top:14px')}${sk('60%', ';position:absolute;left:12px;top:28px')}</div>
+        <div class="d1-fab">+ PDF</div><div class="d1-doc"><b>PDF</b></div>
+        <div class="d1-list"><div class="d1-h">Wer bist du?</div>${row('45%')}<div class="dm-row d1-me"><span class="dm-av"></span>${sk('55%')}<span class="d1-ok">✓</span></div>${row('38%')}</div>
+        <div class="dm-f d1-f"></div></div>`],
+    ['Monat wechseln', 'Im Kalender und im Tausch-Reiter einfach <b>nach links oder rechts wischen</b>. Alternativ oben die Pfeile nutzen oder auf den Monatsnamen tippen.',
+      `<div class="demo" style="--dur:4.5s"><div class="dm-title"><span class="d2-a">Februar</span><span class="d2-b">März</span></div>
+        <div class="dm-cal d2-g1">${cells(feb)}</div><div class="dm-cal d2-g2">${cells(mar)}</div><div class="dm-f d2-f"></div></div>`],
+    ['Dienst ändern oder tauschen', 'Tippe in deinem Kalender auf einen Tag. Dort trägst du einen anderen Dienst ein oder tauschst mit einem Kollegen. Geänderte Tage bekommen einen <b>lila Punkt</b>. Über „In Kalender“ landen deine Dienste im Handy-Kalender.',
+      `<div class="demo" style="--dur:6s"><div class="dm-cal" style="top:14px">${editCal}</div>
+        <div class="d3-sheet">${sk('40%')}<div class="d3-chips"><span class="dm-chip">Frei</span><span class="dm-chip d3-pick">6U</span><span class="dm-chip">7S</span><span class="dm-chip">8G</span><span class="dm-chip">13T</span></div></div>
+        <div class="dm-f d3-f"></div></div>`],
+    ['Abteilungskalender', 'Tippe auf einen Tag und filtere nach Diensten – z.B. „7“ zeigt alle 7er-Dienste. Ist die Filterleiste zu lang, wische sie zur Seite. Das <span class="dm-g">G</span> markiert Gipser; mit dem Schalter siehst du nur sie.',
+      `<div class="demo" style="--dur:5.5s"><div class="d4-chips"><span class="dm-chip d4-all">Alle</span><span class="dm-chip">6</span><span class="dm-chip d4-7">7</span><span class="dm-chip">8</span><span class="dm-chip">N</span></div>
+        ${row('40%', '6I', 'd4-r d4-out', 'top:40px')}${row('32%', '6T', 'd4-r d4-out', 'top:68px')}${row('45%', '7S', 'd4-r d4-up', 'top:96px')}${row('36%', '8G', 'd4-r d4-out', 'top:124px')}
+        <div class="dm-f d4-f"></div></div>`],
+    ['Mit dir im Dienst', 'In der Tagesansicht siehst du, wer mit dir arbeitet – und ob ihr die ganze Schicht oder nur einen Teil gemeinsam habt.',
+      `<div class="demo" style="--dur:5s"><div class="d5-card"><div class="d5-h"><b>Mit dir im Dienst</b><span>4 Kollegen ▾</span></div>
+        ${[['40%', 'ganze Schicht', '13I'], ['34%', 'ganze Schicht', '13U'], ['46%', '14:48–21:30', '15I'], ['30%', '13:18–14:12', '6I']].map(([w, t, c], i) =>
+          `<div class="d5-r" style="animation-delay:${i * .12}s"><span class="dm-av"></span>${sk(w)}<span class="d5-t">${t}</span>${p(c, H[c] || 250)}</div>`).join('')}</div>
+        <div class="dm-f d5-f"></div></div>`],
+    ['Diensttausch', 'Im Reiter <b>Tausch</b> wählst du deinen Dienst und was du stattdessen möchtest. Die App zeigt passende Kollegen – auf Wunsch mit Tagen für einen Rücktausch – und schreibt dir die Nachricht zum Verschicken.',
+      `<div class="demo" style="--dur:7s"><div class="d6-days"><span class="dm-chip">Mo 3. ${p('13T', 220)}</span><span class="dm-chip d6-pick">Mi 5. ${p('7S', 70)}</span><span class="dm-chip">Fr 7. ${p('8G', 100)}</span></div>
+        ${row('42%', '9S', 'd6-r d6-hit', 'top:42px')}${row('35%', '10I', 'd6-r', 'top:70px;animation-delay:.1s')}${row('48%', '13I', 'd6-r', 'top:98px;animation-delay:.2s')}
+        <div class="d6-msg">Hey, ich bräuchte am Mi. 5. deinen 9S. Magst du dafür meinen 7S nehmen?</div>
+        <div class="dm-f d6-f"></div></div>`],
+    ['Stunden & Statistik', 'Oben in deiner Ansicht siehst du deine Stunden im Vergleich zum Soll. Antippen zeigt Details zu Nächten, Wochenenden und Feiertagen.',
+      `<div class="demo" style="--dur:5s"><div class="d7-tile"><b>161,7</b><span>Stunden / 161,7</span></div><div class="d7-t2"><b>4</b><span>Nächte</span></div>
+        <div class="d7-panel"><div class="d7-bars">${[70, 85, 60, 95, 75, 50].map((v, i) => `<i class="${i === 3 ? 'n' : ''}" style="--v:${v}%;animation-delay:${i * .06}s"></i>`).join('')}</div>
+        <div class="d7-lab"><span>Soll 161,7 h</span><b>±0 h</b></div></div>
+        <div class="dm-f d7-f"></div></div>`],
+    ['Ruhezeit-Warnung', 'Liegen zwischen zwei Diensten weniger als <b>10 Stunden</b>, markiert die App beide Tage orange und zeigt einen Hinweis – auch nach einem Tausch.',
+      `<div class="demo" style="--dur:5s"><div class="d8-days"><div class="d8-c"><small>Mo 1.</small>${p('13U', 220)}<small>bis 21:30</small></div>
+        <div class="d8-gap"><span class="d8-h">8,5 h</span><i></i></div><div class="d8-c"><small>Di 2.</small>${p('6U', 35)}<small>ab 06:00</small></div></div>
+        <div class="d8-warn"><span>⚠</span>Ruhezeit unter 10 Stunden</div></div>`],
+    ['Updates', 'Gibt es eine neue Version, erscheint oben ein Hinweis. Ein Tipp auf <b>Laden</b> – fertig. Deine Daten bleiben erhalten.',
+      `<div class="demo" style="--dur:5s">${[56, 74, 92, 110].map((t, i) => `<span class="dm-sk d9-sk" style="top:${t}px;width:${[70, 55, 80, 45][i]}%"></span>`).join('')}
+        <div class="d9-bar"><span class="ic">↻</span><b>Update verfügbar</b><span class="d9-btn">Laden</span></div><div class="d9-spin"></div>
+        <div class="dm-f d9-f"></div></div>`],
+    ['Hell oder dunkel', 'Unter <b>Einstellungen → Darstellung</b> wählst du Hell, Dunkel oder „Wie System“ – dann richtet sich die App nach deinem Handy.',
+      `<div class="demo" style="--dur:6s"><div class="d10-seg"><i class="d10-ind"></i><span>Hell</span><span>Dunkel</span></div>
+        <div class="d10-scr"><div class="d10-card"><span class="d10-sk" style="width:50%"></span><span class="d10-sk" style="width:75%"></span></div><div class="d10-card"><span class="d10-sk" style="width:65%"></span><span class="d10-sk" style="width:40%"></span></div></div>
+        <div class="dm-f d10-f"></div></div>`]
+  ];
+  const html = `<p class="hint" style="margin-top:0">Die Vorschauen zeigen Beispiele mit Platzhaltern.</p>` + demos.map(([t, txt, demo], i) =>
+    `<div class="help-card">${demo}<h4><span class="n">${i + 1}</span>${t}</h4><p>${txt}</p></div>`).join('');
+  openSheet('Funktionen erklärt', html, body => {
+    // Animationen nur abspielen, solange sie sichtbar sind (spart Akku)
+    if (!window.IntersectionObserver){ body.querySelectorAll('.demo').forEach(d => d.classList.add('play')); return; }
+    const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('play', e.isIntersecting)), {threshold: .35});
+    body.querySelectorAll('.demo').forEach(d => io.observe(d));
+  }, true);
+}
 /* Design: 'system' (wie Handy), 'light' oder 'dark' */
 const darkMQ = matchMedia('(prefers-color-scheme: dark)');
 function applyTheme(){
@@ -1947,6 +2169,8 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 applyTheme();
 function renderSettings(main){
   main.innerHTML = `${canInstall() ? '<div style="margin-top:12px">' + installCardHtml() + '</div>' : ''}
+    <div class="section-title">Hilfe</div>
+    <button class="row" id="helpBtn" style="text-align:left;width:100%"><div class="grow"><b>Funktionen erklärt</b><div class="muted">Kurze Animationen zu allen Funktionen</div></div><span class="muted">›</span></button>
     <div class="section-title">Darstellung</div>
     <div class="seg" id="themeSeg">${[['system','Wie System'],['light','Hell'],['dark','Dunkel']].map(([k, l]) => `<button data-theme="${k}" class="${(state.theme || 'system') === k ? 'active' : ''}">${l}</button>`).join('')}</div>
     <div class="section-title">Speicherung</div>
@@ -1970,6 +2194,7 @@ function renderSettings(main){
   main.querySelectorAll('[data-legal]').forEach(b => b.onclick = () => openLegal(b.dataset.legal));
   main.querySelectorAll('[data-install]').forEach(b => b.onclick = doInstall);
   $('#shareApp').onclick = openShareApp;
+  $('#helpBtn').onclick = openHelp;
   $('#wipeAll').onclick = wipeAllData;
   const re = $('#resetEdits'); if (re) re.onclick = () => { if (!confirm(`Alle ${editCount()} eigenen Änderungen löschen? Es gilt dann wieder der Dienstplan aus der PDF.`)) return; state.edits = {}; Object.values(state.months).forEach(applyEdits); save(); render(); toast('Eigene Änderungen zurückgesetzt'); };
   $('#themeSeg').onclick = e => { const b = e.target.closest('[data-theme]'); if (!b) return; state.theme = b.dataset.theme; save(); applyTheme(); renderSettings(main); };
@@ -2045,6 +2270,6 @@ render();
 history.replaceState(viewSnap(), '', location.pathname + location.search);
 consumeShared();
 </script>
-<script>window.APP_VERSION='20261217214149';if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');</script>
+<script>window.APP_VERSION='20261217224725';if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');</script>
 </body>
 </html>
