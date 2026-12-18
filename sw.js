@@ -1,7 +1,7 @@
 // Service Worker: speichert die App für den Offline-Betrieb und nimmt geteilte PDFs an
-const CACHE = 'dienstplan-20261218082806';
+const CACHE = 'dienstplan-20261218083436';
 const SHARE_CACHE = 'dienstplan-share';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
