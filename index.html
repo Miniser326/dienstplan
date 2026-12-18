@@ -105,6 +105,11 @@ nav.tabs .tl{text-align:center;line-height:1.15;hyphens:manual;overflow-wrap:nor
 .star-btn.on{color:var(--star)}
 .star-btn.on svg{fill:currentColor}
 .chg-btn{padding:8px 12px;border-radius:10px;background:var(--surface2);font-weight:600;font-size:13px}
+.head-acts{display:flex;gap:6px;flex:none}
+.head-acts .star-btn,.find-btn{width:40px;height:40px;border-radius:12px;background:var(--surface2);display:grid;place-items:center}
+.find-btn{color:var(--accent)}
+.head-acts svg{width:20px;height:20px}
+.head-acts button:active{filter:brightness(.92)}
 
 .stats{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:6px;margin-top:12px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:center;cursor:pointer}
 .stat{background:var(--surface2);border-radius:12px;padding:8px 4px;min-width:0}
@@ -1410,8 +1415,8 @@ function renderPerson(main, m){
   let html = `<div class="card"><div class="person-head">
     <div class="avatar">${esc(initials(p))}</div>
     <div class="grow"><div class="name">${esc(fullName(p))}</div><div class="sub">${isDef ? 'Standard-Person' : 'Kollege/Kollegin'}${p.gipser ? ' · Gipser' : ''}</div></div>
-    <button class="star-btn ${isDef?'on':''}" id="defStar" aria-label="Als Standard festlegen">${ICON.star}</button>
-    <button class="chg-btn" id="chg">Wechseln</button></div>
+    <div class="head-acts"><button class="star-btn ${isDef?'on':''}" id="defStar" aria-label="Als Standard festlegen">${ICON.star}</button>
+    <button class="find-btn" id="chg" aria-label="Person suchen">${ICON.search}</button></div></div>
     <button class="stats" id="statsBtn" aria-label="Statistik anzeigen"><div class="stat hl"><b>${fmtH(st.hours)}</b><span>${st.soll != null ? `Soll ${fmtH(st.soll)}` : 'Stunden'}</span></div><div class="stat"><b>${st.shifts}</b><span>Dienste</span></div><div class="stat"><b>${st.nights}</b><span>Nächte</span></div><div class="stat"><b>${st.weekend.length}</b><span>Sa/So</span></div><span class="stats-more">Statistik &amp; Details ›</span></button>
     <div style="display:flex;gap:8px;margin-top:12px"><button class="btn secondary" id="exportCal" style="flex:1">${ICON.cal} In Kalender</button>
       <button class="btn ${state.editMode ? '' : 'secondary'}" id="editMode" style="flex:1">${ICON.pen} ${state.editMode ? 'Fertig' : 'Bearbeiten'}</button></div></div>
@@ -1443,7 +1448,7 @@ function renderPerson(main, m){
     html += '</div>';
   }
   main.innerHTML = html;
-  $('#chg').onclick = () => go(() => { state.personOverview = true; state.overviewQuery = ''; });
+  $('#chg').onclick = () => { focusSearch = true; go(() => { state.personOverview = true; state.overviewQuery = ''; }); };
   $('#exportCal').onclick = () => openExportSheet(p);
   $('#statsBtn').onclick = () => openStatsSheet(m, p);
   $('#defStar').onclick = () => { state.defaultPerson = isDef ? null : p.id; state.viewPerson = p.id; save(); render(); toast(isDef ? 'Standard entfernt' : `${fullName(p)} ist jetzt Standard`); };
@@ -1782,6 +1787,7 @@ function openSwapSheet(m, me, d, c){
 }
 
 /* ================= Übersicht aller Kollegen (2. Tipp auf "Person") ================= */
+let focusSearch = false;   // Lupe in der Person-Ansicht: Suchfeld gleich aktivieren
 function renderPeopleOverview(main, m){
   const people = [...m.people].sort((a,b) => (b.id === state.defaultPerson) - (a.id === state.defaultPerson) || a.last.localeCompare(b.last, 'de'));
   const today = new Date();
@@ -1804,6 +1810,7 @@ function renderPeopleOverview(main, m){
   draw();
   $('#oq').oninput = e => { state.overviewQuery = e.target.value; draw(); };
   const ob = $('#ovBack'); if (ob) ob.onclick = goBack;
+  if (focusSearch){ focusSearch = false; $('#oq').focus(); }
   $('#olist').onclick = e => {
     const row = e.target.closest('[data-id]'); if (!row) return;
     go(() => { state.viewPerson = row.dataset.id; state.personOverview = false; state.overviewQuery = ''; });
@@ -1814,7 +1821,7 @@ function openPersonSheet(){
   const m = monthObj(); if (!m) return;
   const onboarding = arguments[0] === true;   // erster Start: "Wer bist du?"
   const people = [...m.people].sort((a,b) => a.last.localeCompare(b.last, 'de'));
-  openSheet(onboarding ? 'Wer bist du?' : 'Person auswählen', `${onboarding ? '<p class="hint" style="margin-top:0">Tippe auf deinen Namen – dein Plan wird dann beim Start immer zuerst angezeigt. Andere Kollegen siehst du später über „Wechseln“.</p>' : ''}<div class="search" style="margin-bottom:10px">${ICON.search}<input id="pq" placeholder="Name suchen…" autocomplete="off"></div><div id="plist"></div>`, body => {
+  openSheet(onboarding ? 'Wer bist du?' : 'Person auswählen', `${onboarding ? '<p class="hint" style="margin-top:0">Tippe auf deinen Namen – dein Plan wird dann beim Start immer zuerst angezeigt. Andere Kollegen findest du später über die Lupe.</p>' : ''}<div class="search" style="margin-bottom:10px">${ICON.search}<input id="pq" placeholder="Name suchen…" autocomplete="off"></div><div id="plist"></div>`, body => {
     const draw = () => {
       const q = body.querySelector('#pq').value.trim().toLowerCase();
       const list = people.filter(p => !q || fullName(p).toLowerCase().includes(q) || (p.last + ' ' + p.first).toLowerCase().includes(q));
@@ -2300,6 +2307,6 @@ render();
 history.replaceState(viewSnap(), '', location.pathname + location.search);
 consumeShared();
 </script>
-<script>window.APP_VERSION='20261217233259';if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');</script>
+<script>window.APP_VERSION='20261218082806';if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');</script>
 </body>
 </html>
