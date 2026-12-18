@@ -1169,7 +1169,7 @@ function installInfo(){
   const ua = navigator.userAgent, samsung = /SamsungBrowser/i.test(ua), android = /Android/i.test(ua);
   if (isIOS()) return standalone
     ? {ok: true, title: 'Auf dem iPhone installiert', text: 'Das iPhone kann PDFs nicht direkt an die App schicken. So geht’s: PDF in WhatsApp oder Mail öffnen → Teilen → „In Dateien sichern“. Dann hier unten rechts auf „+ PDF“ tippen und die Datei auswählen.'}
-    : {ok: false, title: 'In Safari geöffnet', text: 'Installiere die App über Teilen → „Zum Home-Bildschirm“. Nur dann bleiben deine Daten dauerhaft gespeichert – Safari löscht Daten von Webseiten, die man länger nicht öffnet. Achtung: Die installierte App fängt leer an, die PDF musst du dort noch einmal einlesen.'};
+    : {ok: false, title: 'In Safari geöffnet', text: 'Installiere die App über ••• → Teilen → „Zum Home-Bildschirm“. Nur dann bleiben deine Daten dauerhaft gespeichert – Safari löscht Daten von Webseiten, die man länger nicht öffnet. Achtung: Die installierte App fängt leer an, die PDF musst du dort noch einmal einlesen.'};
   if (!android) return null;
   if (!standalone) return {ok: false, title: 'Im Browser geöffnet', text: `Die App läuft gerade als Webseite${samsung ? ' in Samsung Internet' : ''}. Damit „Teilen → Dienstplan“ funktioniert, öffne die Seite in Chrome und tippe auf „Installieren“.`};
   if (samsung) return {ok: false, title: 'Über Samsung Internet installiert', text: 'So taucht die App meist nicht im Teilen-Menü auf. Lösung: App deinstallieren, Seite in Chrome öffnen und dort „Installieren“ wählen. Vorher unter Datensicherung exportieren.'};
@@ -1372,7 +1372,7 @@ const SHARE_ICON = '<svg viewBox="0 0 24 24" style="width:18px;height:18px;verti
 function openInstallHelp(){
   const ios = isIOS();
   const steps = ios
-    ? [`Öffne diese Seite in <b>Safari</b>.`, `Tippe unten auf <b>Teilen</b> ${SHARE_ICON}.`, `Wähle <b>„Zum Home-Bildschirm“</b> (evtl. etwas nach unten scrollen).`, `Tippe oben rechts auf <b>„Hinzufügen“</b>.`, `Starte die App ab jetzt über das neue Symbol auf dem Home-Bildschirm.`]
+    ? [`Öffne diese Seite in <b>Safari</b>.`, `Tippe unten rechts auf <b>•••</b> und dann auf <b>Teilen</b> ${SHARE_ICON}. (Ältere iPhones: direkt unten auf <b>Teilen</b>.)`, `Wähle <b>„Zum Home-Bildschirm“</b> (evtl. etwas nach unten scrollen).`, `„Als Web-App öffnen“ eingeschaltet lassen und oben rechts auf <b>„Hinzufügen“</b> tippen.`, `Starte die App ab jetzt über das neue Symbol auf dem Home-Bildschirm.`]
     : [`Öffne diese Seite in <b>Chrome</b>.`, `Tippe oben rechts auf das Menü <b>⋮</b>.`, `Wähle <b>„App installieren“</b> oder <b>„Zum Startbildschirm hinzufügen“</b>.`, `Bestätige mit <b>„Installieren“</b>.`, `Starte die App ab jetzt über das neue Symbol auf dem Startbildschirm.`];
   openSheet(ios ? 'Auf dem iPhone installieren' : 'App installieren', `<ol class="steps">${steps.map(s => `<li>${s}</li>`).join('')}</ol>
     <p class="hint">Die App braucht danach kein Internet mehr. Deine Daten bleiben nur auf deinem Handy.</p>${ios ? '<p class="hint"><b>Wichtig:</b> Die App vom Home-Bildschirm hat einen eigenen Speicher. Was du hier in Safari eingelesen hast, ist dort nicht dabei – lies die PDF in der App einfach noch einmal ein.</p>' : ''}`);
@@ -2313,6 +2313,6 @@ render();
 history.replaceState(viewSnap(), '', location.pathname + location.search);
 consumeShared();
 </script>
-<script>window.APP_VERSION='20261218083436';if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');</script>
+<script>window.APP_VERSION='20261218084234';if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');</script>
 </body>
 </html>
